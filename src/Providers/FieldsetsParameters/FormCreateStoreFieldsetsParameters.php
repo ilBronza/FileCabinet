@@ -30,6 +30,7 @@ class FormCreateStoreFieldsetsParameters extends FieldsetParametersFile
                         'relation' => 'parent'
                     ],
                     'sorting_index' => ['number' => 'integer|nullable|min:0|max:65535'],
+                    'population_layout' => \IlBronza\FileCabinet\Helpers\PopulationLayout::fieldParameters(),
                     'repeatable' => [
                         'type' => 'boolean',
                         'tooltip' => 'filecabinet::fields.repeatableTooltip',

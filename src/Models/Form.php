@@ -30,6 +30,12 @@ class Form extends BaseFileCabinetModel implements ClonableModelInterface
 	use FormGettersSettersTrait;
 	use FormCheckersTrait;
 	use PdfSettingsTrait;
+	use \IlBronza\FileCabinet\Models\Traits\PopulationLayoutTrait;
+
+    public function getPopulationLayout(?Filecabinet $filecabinet = null): string
+    {
+        return \IlBronza\FileCabinet\Helpers\PopulationLayout::resolve($this, $filecabinet);
+    }
 
 	use InteractsWithCategoryTrait;
 

@@ -1,0 +1,36 @@
+<?php
+
+return [
+    'inherit' => 'Inherit',
+    'layoutHelp' => 'The form overrides the cabinet, which overrides the global configuration. Inherit uses the next level.',
+    'layouts' => [
+        'cards' => 'Population cards',
+        'table' => 'Editable table',
+        'table_vertical' => 'Vertical table (field / value)',
+        'dl' => 'Vertical description list',
+        'dl_horizontal' => 'Horizontal description list',
+    ],
+    'field' => 'Field',
+    'value' => 'Value',
+    'actions' => 'Actions',
+    'controls' => [
+        'number' => 'No.',
+        'create' => 'Create',
+        'archive' => 'Archive',
+        'update' => 'Update fields',
+        'save' => 'Save',
+        'cancel' => 'Cancel',
+    ],
+    'createInstance' => 'Create a new instance of :name',
+    'archiveInstance' => 'Archive dossier :name (no. :number)',
+    'archiveConfirm' => 'Archive dossier “:name” (no. :number)?',
+    'updateFields' => 'Update fields for :name',
+    'populate' => 'Fill in',
+    'show' => 'View',
+    'empty' => 'No fields to display.',
+    'download' => 'Download file',
+    'uploadFile' => 'Upload file',
+    'settings' => 'Display settings',
+    'toggleForm' => 'Expand or collapse form :name',
+    'toggleCategory' => 'Expand or collapse category :name',
+];

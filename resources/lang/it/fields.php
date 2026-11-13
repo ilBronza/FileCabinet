@@ -1,6 +1,9 @@
 <?php
 
 return [
+    'population_layout' => 'Visualizzazione in compilazione',
+    'populationSettings' => 'Visualizzazione in compilazione',
+    'show_children_content' => 'Mostra anche il contenuto delle sottosezioni',
 	'pdfSettings' => 'Impostazioni pdf',
 	'pdf_show' => 'Mostra nel PDF',
 	'pdf_sorting_index' => 'Ordinamento PDF (override)',

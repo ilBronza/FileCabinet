@@ -33,7 +33,13 @@ class DossierUpdateController extends DossierCRUD
 
 	public function storeFile(Request $request)
 	{
-		$fieldname = $request->fieldname;
+		if (method_exists($this->dossier, 'storeUploadedFile')) {
+            $result = $this->dossier->storeUploadedFile($request);
+            if ($result !== null)
+                return $result;
+        }
+
+        $fieldname = $request->fieldname;
 
 		$request->validate([
 			'file' => 'required|file',
@@ -72,18 +78,22 @@ class DossierUpdateController extends DossierCRUD
 		if(CrudRequestHelper::isFileUploadRequest($request))
 			return $this->storeFile($request);
 
-		if(CrudRequestHelper::isEditorUpdateRequest($request))
-			return DossierPopulatorEditorHelper::populateByRequest($request, $this->dossier);
+		if(CrudRequestHelper::isEditorUpdateRequest($request)) {
+            abort_unless($this->dossier->hasUpdateEditor(), 403);
+            return DossierPopulatorEditorHelper::populateByRequest($request, $this->dossier);
+        }
 
 		if(CrudRequestHelper::isEditorReadRequest($request))
 		{
 			dd('eccol');
 		}
 
-		DossierPopulatorHelper::populateByRequest($request, $this->dossier);
+		$this->dossier->getPopulatorHelperClass()::populateByRequest($request, $this->dossier);
 
-		if($request->ajax())
-			return response()->success();
+		if($request->expectsJson())
+            return response()->json(['success' => true, 'version' => $this->dossier->fresh()->getPopulationVersion()]);
+        if ($this->dossier->getPopulationVersion())
+            return back();
 
 		return redirect()->to($this->dossier->getDossierable()->getShowUrl());
     }

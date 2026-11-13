@@ -37,6 +37,7 @@ use IlBronza\FileCabinet\Http\Controllers\FilecabinetTemplates\FilecabinetTempla
 use IlBronza\FileCabinet\Http\Controllers\FilecabinetTemplates\FilecabinetTemplatePdfTemplateController;
 use IlBronza\FileCabinet\Http\Controllers\FilecabinetTemplates\FilecabinetTemplateShowController;
 use IlBronza\FileCabinet\Http\Controllers\Filecabinets\FilecabinetIndexController;
+use IlBronza\FileCabinet\Http\Controllers\Filecabinets\FilecabinetEditUpdateController;
 use IlBronza\FileCabinet\Http\Controllers\Filecabinets\FilecabinetPdfController;
 use IlBronza\FileCabinet\Http\Controllers\Filecabinets\FilecabinetPopulateController;
 use IlBronza\FileCabinet\Http\Controllers\Filecabinets\FilecabinetShowController;
@@ -86,6 +87,7 @@ use IlBronza\FileCabinet\Providers\FieldsGroups\FormrowFieldsGroupParametersFile
 use IlBronza\FileCabinet\Providers\FieldsGroups\FormrowRelatedFieldsGroupParametersFile;
 use IlBronza\FileCabinet\Providers\FieldsetsParameters\DossierShowFieldsetsParameters;
 use IlBronza\FileCabinet\Providers\FieldsetsParameters\FilecabinetTemplateCreateStoreFieldsetsParameters;
+use IlBronza\FileCabinet\Providers\FieldsetsParameters\FilecabinetEditUpdateFieldsetsParameters;
 use IlBronza\FileCabinet\Providers\FieldsetsParameters\FilecabinetTemplatePdfTemplateFieldsetsParameters;
 use IlBronza\FileCabinet\Providers\FieldsetsParameters\FormCreateStoreFieldsetsParameters;
 use IlBronza\FileCabinet\Providers\FieldsetsParameters\FormEditUpdateFieldsetsParameters;
@@ -118,6 +120,12 @@ return [
     'enabled' => true,
 
     'updateEditor' => true,
+
+    'population' => [
+        // Form.population_layout > Filecabinet.population_layout > this default.
+        // cards, table, table_vertical, dl, dl_horizontal; null overrides inherit.
+        'layout' => 'cards',
+    ],
 
     'formrows' => [
         'boolean' => [
@@ -333,6 +341,10 @@ return [
         'filecabinet' => [
             'class' => Filecabinet::class,
             'table' => 'filecabinets__filecabinets',
+            'parametersFiles' => [
+                'edit' => FilecabinetEditUpdateFieldsetsParameters::class,
+                'update' => FilecabinetEditUpdateFieldsetsParameters::class,
+            ],
             'fieldsGroupsFiles' => [
                 'index' => FilecabinetFieldsGroupParametersFile::class,
                 'related' => FilecabinetRelatedFieldsGroupParametersFile::class
@@ -341,6 +353,8 @@ return [
                 'populate' => FilecabinetPopulateController::class,
                 'show' => FilecabinetShowController::class,
                 'index' => FilecabinetIndexController::class,
+                'edit' => FilecabinetEditUpdateController::class,
+                'update' => FilecabinetEditUpdateController::class,
                 'pdf' => FilecabinetPdfController::class,
             ],
 

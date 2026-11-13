@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'population_layout' => 'Population layout',
+    'populationSettings' => 'Population layout',
 	'pdfSettings' => 'Impostazioni pdf',
 	'pdf_show' => 'Show in PDF',
 	'pdf_sorting_index' => 'PDF order (override)',

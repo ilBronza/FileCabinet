@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'ibFilecabinetfilecabinetsedit' => 'Modifica schedario :model',
+    'ibFilecabinetfilecabinetsupdate' => 'Aggiorna schedario',
 	'ibFilecabinetformspdfOrder' => 'Ordine form nel PDF',
 	'ibFilecabinetformsstorePdfOrder' => 'Salva ordine form nel PDF',
 	'ibFilecabinetformsformrowspdfOrder' => 'Ordine campi nel PDF',

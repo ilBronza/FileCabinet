@@ -37,7 +37,17 @@ class Dossier extends BaseFileCabinetModel implements NavbarableElementInterface
 	use DossierCheckersTrait;
 	use DossierScopesTrait;
 
-	public ? bool $updateEditor;
+	public function getPopulatorHelperClass(): string
+    {
+        return \IlBronza\FileCabinet\Helpers\DossierPopulatorHelper::class;
+    }
+
+    public function getPopulationVersion(): ?string
+    {
+        return null;
+    }
+
+    public ? bool $updateEditor;
 	public bool $pdfRendering = false;
 
 	protected $casts = [
@@ -76,7 +86,7 @@ class Dossier extends BaseFileCabinetModel implements NavbarableElementInterface
 		if ($this->pdfRendering)
 			return PdfOrderingHelper::orderedVisible($this->getChildren(), fn ($dossier) => $dossier->getForm());
 
-		return $this->getChildren()->sortBy('sorting_index');
+		return \IlBronza\FileCabinet\Helpers\PopulationOrdering::dossiers($this->getChildren());
 	}
 
 	public function getPdfDossierrows() : Collection

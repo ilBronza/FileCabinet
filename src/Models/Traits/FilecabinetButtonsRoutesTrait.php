@@ -41,12 +41,6 @@ trait FilecabinetButtonsRoutesTrait
 			$this->getGenerateTotalPdfButton()
 		);
 
-		if(! $this->isRoot())
-			if($this->canGeneratePartialPdf())
-				$this->addNavbarButton(
-					$this->getGeneratePartialPdfButton()
-				);
-
 		return $this->getButtonsNavbar()->setSmall();
 	}
 

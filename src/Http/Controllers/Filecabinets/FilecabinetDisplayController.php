@@ -43,7 +43,10 @@ class FilecabinetDisplayController extends FilecabinetCRUD
 
         $this->setModel($filecabinet);
 
-        FilecabinetTemplateSyncHelper::sync($this->getModel());
+        if ($this->viewMode === 'populate' && \IlBronza\FileCabinet\Helpers\PopulationAccess::canUpdate($this->getModel()))
+            FilecabinetTemplateSyncHelper::sync($this->getModel());
+        elseif ($this->viewMode === 'populate')
+            $this->viewMode = 'show';
 
         $filecabinet = $this->getModel()->fresh();
         if (! $filecabinet || $filecabinet->trashed()) {

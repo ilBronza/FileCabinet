@@ -23,7 +23,8 @@ class FileDossierrowIndexController extends DossierrowCRUD
 
     public function getIndexElements()
     {
-        return $this->getModelClass()::with(
+        $class = config('filecabinet.models.dossierrow.filesModel', $this->getModelClass());
+        return $class::with(
             'formrow.form',
             'dossier.client'
         )->whereHas('formrow', function($query)

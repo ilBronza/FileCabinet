@@ -17,6 +17,11 @@ $ composer require ilbronza/filecabinet
 
 ## Usage
 
+Populate supports cards (default), editable HTML tables, vertical field/input tables,
+and editable vertical or horizontal description lists. Layout priority is **Form > current
+Filecabinet > `filecabinet.population.layout`**; nullable overrides inherit.
+See [population layouts](docs/population-layouts.md) for setup and available values.
+
 ## Boolean rendering
 
 `FormrowBoolean::renderValueForView()` uses `filecabinet.formrows.boolean.render_true`

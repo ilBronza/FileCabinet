@@ -16,6 +16,7 @@ class FilecabinetTemplateCreateStoreFieldsetsParameters extends FieldsetParamete
 			'package' => [
 				'translationPrefix' => 'filecabinet::fields',
 				'fields' => [
+                    'show_children_content' => ['boolean' => 'bool|nullable'],
 					'category' => [
 						'type' => 'select',
 						'multiple' => false,
@@ -96,7 +97,7 @@ class FilecabinetTemplateCreateStoreFieldsetsParameters extends FieldsetParamete
 
 	public function getModelsArray() : array
 	{
-		return config('filecabinet.filecabinetTemplate.applicableToModels');
+		return config('filecabinet.filecabinetTemplate.applicableToModels', []);
 	}
 
 	public function getEventsArray() : array

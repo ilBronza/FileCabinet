@@ -24,7 +24,7 @@ trait DossierRenderTrait
 		// 	DefaultButtonsCreatorHelper::getShowButton($this)
 		// );
 
-		return $ibForm->_renderAjax();
+		return $this->getPopulationVersion() ? $ibForm->_render() : $ibForm->_renderAjax();
 	}
 
 	public function render()
@@ -49,9 +49,8 @@ trait DossierRenderTrait
 	{
 		$ibForm = $this->buildIbForm();
 
-		$ibForm->addNavbarButton(
-			DefaultButtonsCreatorHelper::getEditButton($this)
-		);
+		if (\IlBronza\FileCabinet\Helpers\PopulationAccess::canUpdate($this))
+            $ibForm->addNavbarButton(DefaultButtonsCreatorHelper::getEditButton($this));
 
 		return $ibForm->_renderShow();
 	}

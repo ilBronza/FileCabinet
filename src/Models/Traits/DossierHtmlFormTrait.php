@@ -73,6 +73,14 @@ trait DossierHtmlFormTrait
 
 		$ibForm->setModel($this);
 
+        $panel = new \IlBronza\FileCabinet\Helpers\PopulationPanel('dossier:' . $this->getKey());
+        $ibForm->setCollapsible()
+            ->setCollapseTargetId($panel->getCollapseTargetId())
+            ->setCollapseStateKey($panel->getCollapseStateKey());
+        $ibForm->addHtmlClass('filecabinet-dossier-form');
+        $ibForm->addCardClasses(['filecabinet-dossier-card']);
+        $ibForm->addExtraView('outherTop', 'filecabinet::dossiers.population._assets');
+
 		$ibForm->addHtmlClass(
 			Str::slug($this->getName())
 		);
@@ -88,12 +96,12 @@ trait DossierHtmlFormTrait
 
 		$ibForm->setCard();
 
-		if($this->mustBeUpdated())
+		if(\IlBronza\FileCabinet\Helpers\PopulationAccess::canUpdate($this) && $this->mustBeUpdated())
 			$ibForm->addNavbarButton(
 				$this->getUpdateFieldsButton()
 			);
 
-		if($this->isRepeatable())
+		if(\IlBronza\FileCabinet\Helpers\PopulationAccess::canUpdate($this) && $this->isRepeatable())
 			$ibForm->addNavbarButton(
 				$this->getCreateNewInstanceButton()
 			);
@@ -103,7 +111,13 @@ trait DossierHtmlFormTrait
 
 		$ibForm->hasShowLink(false);
 
-		$ibFormFields = $this->getFormFields();
+		if (\IlBronza\FileCabinet\Helpers\PopulationAccess::canUpdate($this) && ($version = $this->getPopulationVersion())) {
+            $ibForm->addFormField(\IlBronza\FormField\Helpers\FormFieldsProvider\FormFieldsProvider::createByNameParameters('_population_version', [
+                'type' => 'hidden', 'value' => $version, 'rules' => ['nullable', 'string'],
+            ]));
+        }
+
+        $ibFormFields = $this->getFormFields();
 
 		foreach($ibFormFields as $ibFormField)
 			$ibForm->addFormField($ibFormField);

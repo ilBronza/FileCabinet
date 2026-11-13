@@ -11,7 +11,15 @@ class DossierrowShowController extends DossierrowCRUD
     use CRUDShowTrait;
     use CRUDRelationshipTrait;
 
-    public $allowedMethods = ['show'];
+    public $allowedMethods = ['show', 'possibleValues'];
+
+    public function possibleValues(string $dossierrow)
+    {
+        $row = $this->findModel($dossierrow);
+        abort_unless($row->getRowType()->isAvailable() && (method_exists($row, 'getFormfieldPossibleValuesArray') || $row->getRowType()->hasValuesList()), 422);
+        return response()->json(['list' => method_exists($row, 'getFormfieldPossibleValuesArray')
+            ? $row->getFormfieldPossibleValuesArray() : $row->getRowType()->getPossibleValuesArray()]);
+    }
 
     public function getGenericParametersFile() : ? string
     {

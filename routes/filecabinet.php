@@ -47,6 +47,11 @@ Route::group([
 			Route::get('', [FileCabinet::getController('filecabinet', 'index'), 'index'])->name('filecabinets.index')
 				->middleware($managerRoleMiddleware);
 
+			Route::get('{filecabinet}/edit', [FileCabinet::getController('filecabinet', 'edit'), 'edit'])->name('filecabinets.edit')
+				->middleware($managerRoleMiddleware);
+			Route::put('{filecabinet}', [FileCabinet::getController('filecabinet', 'update'), 'update'])->name('filecabinets.update')
+				->middleware($managerRoleMiddleware);
+
 
 			//FilecabinetPdfController
 			Route::get('{filecabinet}/generate-total-pdf', [FileCabinet::getController('filecabinet', 'pdf'), 'generateTotalPdf'])->name('filecabinets.generateTotalPdf');
@@ -130,6 +135,8 @@ Route::group([
 
 
 			//DossierrowShowController
+            Route::get('{dossierrow}/possible-values', [FileCabinet::getController('dossierrow', 'show'), 'possibleValues'])->name('dossierrows.possibleValues');
+
 			Route::get('{dossierrow}', [FileCabinet::getController('dossierrow', 'show'), 'show'])->name('dossierrows.show');
 
 			Route::get('{dossierrow}/edit', function($dossierrow)

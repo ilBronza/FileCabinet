@@ -42,7 +42,7 @@ trait DossierButtonsRoutesTrait
 	{
 		return Button::create([
 			'href' => $this->getCreateNewInstanceUrl(),
-			'text' => 'filecabinet::forms.createNewInstanceOf', ['element' => $this->getName()],
+			'text' => __('filecabinet::forms.createNewInstanceOf', ['element' => $this->getName()]),
 			'icon' => 'plus'
 		]);
 	}

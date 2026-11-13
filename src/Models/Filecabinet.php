@@ -30,13 +30,19 @@ class Filecabinet extends BaseFileCabinetModel implements
     use FilecabinetCompletionTrait;
 
     use CRUDExtraButtonsTrait;
+    use \IlBronza\FileCabinet\Models\Traits\PopulationLayoutTrait;
+
+    public function getPopulationLayout(): string
+    {
+        return \IlBronza\FileCabinet\Helpers\PopulationLayout::resolve(null, $this);
+    }
 
     public function getContentElements() : Collection
     {
         if ($this->pdfRendering)
             return $this->getPdfDossiers();
 
-    	return $this->getDossiers()->sortBy('sorting_index');
+		return \IlBronza\FileCabinet\Helpers\PopulationOrdering::dossiers($this->getDossiers());
     }
 
     public bool $pdfRendering = false;
@@ -123,7 +129,7 @@ class Filecabinet extends BaseFileCabinetModel implements
 
 	public function mustShowChildrenContent() : bool
 	{
-		return $this->showChildrenContent;
+		return $this->showChildrenContent || (bool) $this->getFilecabinetTemplate()?->show_children_content;
 	}
 
 	public function getCreatedAt()

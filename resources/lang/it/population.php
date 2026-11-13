@@ -1,0 +1,36 @@
+<?php
+
+return [
+    'inherit' => 'Eredita',
+    'layoutHelp' => 'Il form prevale sul raccoglitore, che prevale sulla configurazione generale. Eredita usa il livello successivo.',
+    'layouts' => [
+        'cards' => 'Schede di compilazione',
+        'table' => 'Tabella di compilazione',
+        'table_vertical' => 'Tabella verticale (campo / valore)',
+        'dl' => 'Lista descrittiva verticale',
+        'dl_horizontal' => 'Lista descrittiva orizzontale',
+    ],
+    'field' => 'Campo',
+    'value' => 'Valore',
+    'actions' => 'Azioni',
+    'controls' => [
+        'number' => 'N.',
+        'create' => 'Crea',
+        'archive' => 'Archivia',
+        'update' => 'Aggiorna campi',
+        'save' => 'Salva',
+        'cancel' => 'Annulla',
+    ],
+    'createInstance' => 'Crea una nuova istanza di :name',
+    'archiveInstance' => 'Archivia il dossier :name (n. :number)',
+    'archiveConfirm' => 'Confermi l’archiviazione del dossier «:name» (n. :number)?',
+    'updateFields' => 'Aggiorna i campi di :name',
+    'populate' => 'Compila',
+    'show' => 'Visualizza',
+    'empty' => 'Nessun campo da visualizzare.',
+    'download' => 'Scarica file',
+    'uploadFile' => 'Carica file',
+    'settings' => 'Impostazioni visualizzazione',
+    'toggleForm' => 'Espandi o comprimi il form :name',
+    'toggleCategory' => 'Espandi o comprimi la categoria :name',
+];

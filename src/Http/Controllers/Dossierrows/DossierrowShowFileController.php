@@ -17,6 +17,13 @@ class DossierrowShowFileController extends DossierrowCRUD
     public function showFile(string $dossierrow)
     {
         $dossierrow = $this->findModel($dossierrow);
+        if ($dossierrow instanceof \IlBronza\FileCabinet\Models\Dossierrow) {
+            $media = $dossierrow->media()->when(request('media'), fn ($query) => $query->whereKey(request('media')))->first();
+            if ($media)
+                return $media->toResponse(request());
+            abort_if(request('media') || ! ($dossierrow->getAttributes()['file'] ?? null), 404);
+        }
+
 
         if(! Storage::disk($this->getDisk())->exists($dossierrow->file))
             abort(404);

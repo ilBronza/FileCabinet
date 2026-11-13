@@ -40,8 +40,12 @@ class DossierrowFormFieldHelper
 		// Server validation still uses the complete rules, including reference ownership.
 		$parameters['rules'] = array_values(array_filter($parameters['rules'], 'is_string'));
 		$parameters = static::addContractFileParameters($dossierrow, $parameters);
+        if (method_exists($dossierrow, 'getFormfieldPossibleValuesArray'))
+            $parameters['possibleValuesArray'] = $dossierrow->getFormfieldPossibleValuesArray();
 
         $parameters['model'] = $dossierrow;
+        if (method_exists($dossierrow, 'getFormfieldExtraParameters'))
+            $parameters = array_replace($parameters, $dossierrow->getFormfieldExtraParameters());
 
         try
         {
@@ -54,6 +58,7 @@ class DossierrowFormFieldHelper
 			else
 				$formField = FormFieldsProvider::createByNameParameters($fieldname, $parameters);
 
+            $formField->addRowHtmlClass('filecabinet-dossierrow-' . $dossierrow->getKey());
             $formField->addRowHtmlClass(
                 Str::slug(
                     $dossierrow->getFormrow()->getName()
