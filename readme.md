@@ -247,12 +247,29 @@ answers. Deleted fields with pending answers remain visible for recovery.
 and input still in memory after a local storage failure. Backups are for manual
 recovery; this version does not automatically import them.
 
+### Optional attachment adapters
+
+A host application can enable append-only offline uploads by exposing `file` fields
+with `uploadable`, `maxFileBytes` and `files` metadata, and implementing
+`OfflineSync::upload()`. The authenticated multipart endpoint checks cabinet/dossier
+membership before dispatching to the adapter. Uploads are disabled by default.
+The adapter must recheck field permissions, verify the content SHA-256, and record
+an idempotency receipt together with its database changes. Filesystem cleanup on
+failed database transactions belongs to the host adapter.
+
+The browser stores queued file blobs separately from answers, with immutable
+operation IDs. It retains them across reloads and only removes them after a matching
+operation/content/field acknowledgement. The v2 JSON recovery export includes queued
+and unsaved attachments as data URLs. Previously downloaded v1 questionnaires are
+preserved when the local database is upgraded. Existing server attachments are links;
+they are not automatically downloaded into the local queue.
+
 ### Supported fields and limits
 
 - Editable offline: text, textarea, boolean, integer, decimal, date, datetime,
   single select and multiple select. Existing instances of repeatable fields
   can be edited individually.
-- Files, contract files, price, expiration dates with schedule actions,
+- Unless enabled by a host attachment adapter, files and contract files require online compilation. Price, expiration dates with schedule actions,
   relationships, model attributes/methods and custom types are marked
   **Da completare online**. Creation/deletion of dossiers or repeatable instances
   remains online. Read-only fields stay read-only on the server as well.
@@ -293,6 +310,7 @@ Run the package's PHPUnit suite with its normal development dependencies.
 
 ```bash
 node --test tests/Offline/store.test.cjs
+node --test tests/Offline/attachments.test.cjs # requires fake-indexeddb
 node tests/Offline/browser.test.cjs
 ```
 

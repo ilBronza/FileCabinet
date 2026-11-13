@@ -14,6 +14,7 @@ if (config('filecabinet.offline.enabled', true))
             Route::get('/api/session', [OfflineController::class, 'session'])->name('session');
             Route::get('/api/snapshot/{filecabinet}', [OfflineController::class, 'snapshot'])->name('snapshot');
             Route::post('/api/sync/{filecabinet}/{dossier}', [OfflineController::class, 'sync'])->name('sync');
+            Route::post('/api/upload/{filecabinet}/{dossier}', [OfflineController::class, 'upload'])->name('upload');
         });
     });
 }

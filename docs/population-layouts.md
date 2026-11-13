@@ -93,3 +93,25 @@ espandere o comprimere il contenuto. Il controllo è disponibile anche nei layou
 tabellari e descrittivi. La chiusura di una categoria nasconde i form e le sottocategorie;
 la riapertura conserva lo stato dei singoli form. I contenuti sono inizialmente
 aperti e lo stato viene ricordato nella sessione del browser.
+
+## Compilazione offline
+
+La vista online è l’unica fonte dei componenti e del layout. `OfflinePresentation`
+renderizza `filecabinet::filecabinet.populate` nello stesso contesto di route e ne
+conserva l’HTML nella copia locale. Gerarchia delle categorie, navigazione,
+ordinamento, FormField e sezioni collassabili provengono dalle stesse viste;
+non esiste un renderer JavaScript parallelo.
+
+Il client collega i controlli nativi a IndexedDB e ai servizi di sincronizzazione.
+Gli script di invio online vengono esclusi, i comportamenti dei componenti
+condivisi vengono riutilizzati. I campi conservano i propri identificativi e gli
+hash di revisione; i metadati di rendering non modificano i modelli persistiti.
+
+Il tema viene ricavato dall’head della pagina online, comprese le risorse pubbliche
+locali referenziate dai CSS, oltre ai font pubblici esterni caricati tramite CORS
+senza credenziali. Soltanto shell e asset pubblici entrano in Cache
+Storage. HTML aziendale e risposte restano nella copia IndexedDB dell’utente.
+
+**Aggiorna questionario** acquisisce anche modifiche al tema e alla struttura,
+conservando le risposte pendenti. Le copie precedenti senza HTML nativo richiedono
+un aggiornamento con connessione; dati locali ed esportazione rimangono disponibili.

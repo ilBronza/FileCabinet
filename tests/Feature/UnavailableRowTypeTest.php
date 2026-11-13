@@ -24,6 +24,10 @@ class UnavailableRowTypeTest extends TestCase
 		(new FileCabinetServiceProvider($this->app))->register();
 		app('translator')->addNamespace('filecabinet', __DIR__ . '/../../resources/lang');
 		app()->setLocale('it');
+        $formfield = dirname((new \ReflectionClass(\IlBronza\FormField\FormField::class))->getFileName(), 2);
+        $this->app['view']->addNamespace('formfield', $formfield.'/resources/views');
+        $this->app['translator']->addNamespace('formfield', $formfield.'/resources/lang');
+        config(['formfield' => require $formfield.'/config/formfield.php']);
 		DB::table(config('filecabinet.models.formrow.table'))->insert([
 			'id' => 'missing-formrow', 'form_id' => 'form', 'name' => 'Old field', 'slug' => 'old',
 			'type' => 'room', 'required' => false, 'parameters' => '{"untouched":["original"]}',
@@ -53,6 +57,7 @@ class UnavailableRowTypeTest extends TestCase
 		$this->assertFalse($field->isRepeatable());
 		$this->assertFalse($field->hasUpdateEditor());
 
+        $row->setRelation('dossier', new class extends Dossier { public function getUpdateUrl(array $data = []) { return '#'; } });
 		$snapshot = (new OfflineQuestionnaire(new OfflineAccess()))->field($row);
 		$this->assertFalse($snapshot['editable']);
 		$this->assertStringContainsString('ilbronza/warehouse', $snapshot['reason']);

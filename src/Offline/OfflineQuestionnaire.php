@@ -3,6 +3,7 @@
 namespace IlBronza\FileCabinet\Offline;
 
 use IlBronza\FileCabinet\Helpers\FilecabinetConsecutivenessCheckerHelper;
+use IlBronza\FileCabinet\Helpers\PopulationLayout;
 use IlBronza\FileCabinet\Models\Dossier;
 use IlBronza\FileCabinet\Models\Dossierrow;
 use IlBronza\FileCabinet\Models\Filecabinet;
@@ -25,17 +26,18 @@ class OfflineQuestionnaire
             'Completare prima i fascicoli precedenti.');
 
         $result = collect();
-        $visit = function (Dossier $dossier) use (&$visit, $result) {
+        $visit = function (Dossier $dossier) use (&$visit, $result, $cabinet) {
             if ($result->has($dossier->getKey()))
                 return;
             $this->access->authorize($dossier);
             if ($target = $dossier->getDossierable())
                 $this->access->authorize($target);
+            $dossier->setRelation('offlineFilecabinet', $cabinet);
             $result->put($dossier->getKey(), $dossier);
-            foreach ($dossier->children()->orderBy('sorting_index')->get() as $child)
+            foreach (\IlBronza\FileCabinet\Helpers\PopulationOrdering::dossiers($dossier->children()->with('form')->get()) as $child)
                 $visit($child);
         };
-        foreach ($cabinet->dossiers()->orderBy('sorting_index')->get() as $dossier)
+        foreach (\IlBronza\FileCabinet\Helpers\PopulationOrdering::dossiers($cabinet->dossiers()->with('form')->get()) as $dossier)
             $visit($dossier);
 
         return $result;
@@ -47,9 +49,15 @@ class OfflineQuestionnaire
         foreach ($this->dossiers($cabinet) as $dossier)
         {
             $dossier->load('form', 'dossierrows.formrow');
+            $context = $dossier->relationLoaded('offlineFilecabinet') ? $dossier->getRelation('offlineFilecabinet') : $cabinet;
             $sections[] = [
                 'id' => (string) $dossier->getKey(),
                 'title' => $dossier->getName(),
+                'formId' => (string) $dossier->form_id,
+                'cabinetId' => (string) $context->getKey(),
+                'cabinetTitle' => $context->is($cabinet) ? null : $context->getName(),
+                'parentDossierId' => $dossier->parent_id,
+                'layout' => PopulationLayout::resolve($dossier->getForm(), $context),
                 'description' => strip_tags($dossier->getDescription() ?? ''),
                 'fields' => $dossier->getSortedDossierrows()->map(fn ($row) => $this->field($row))->values()->all(),
             ];
@@ -61,17 +69,24 @@ class OfflineQuestionnaire
             'id' => (string) $cabinet->getKey(),
             'title' => $cabinet->getName(),
             'downloadedAt' => now()->toIso8601String(),
+            'layout' => PopulationLayout::resolve(null, $cabinet),
             'sections' => $sections,
+            'presentation' => app(OfflinePresentation::class)->render($cabinet, $sections),
         ];
     }
 
     public function field(Dossierrow $row) : array
     {
+        return $this->describe($row) + ['html' => app(OfflinePresentation::class)->field($row)];
+    }
+
+    protected function describe(Dossierrow $row) : array
+    {
         $formrow = $row->getFormrow();
         $type = Str::camel($formrow->getType());
 		$available = $row->getRowType()->isAvailable();
         $supported = $available && in_array($type, self::TYPES, true);
-        $editable = $supported && ! $formrow->isReadOnly();
+        $editable = $supported && ! $row->isFormfieldReadOnly();
         $options = [];
         $value = null;
         $rules = [];
@@ -99,6 +114,8 @@ class OfflineQuestionnaire
         return [
             'id' => (string) $row->getKey(),
             'dossierId' => (string) $row->dossier_id,
+            'formrowId' => (string) $formrow->getKey(),
+            'sortingIndex' => $formrow->sorting_index,
             'label' => $formrow->getName(),
             'description' => strip_tags($formrow->description ?? ''),
             'type' => $type,

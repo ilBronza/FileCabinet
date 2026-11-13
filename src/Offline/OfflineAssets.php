@@ -27,6 +27,44 @@ class OfflineAssets
         ];
     }
 
+    public function versionedLocalAsset(string $url): ?string
+    {
+        $parts = parse_url($url);
+        $root = parse_url(url('/'));
+        if (isset($parts['host']) && $parts['host'] !== ($root['host'] ?? null)) return null;
+        $path = '/'.ltrim($parts['path'] ?? '', '/');
+        if (! preg_match('/\.(css|woff2?|ttf|eot|svg|png|jpe?g|gif|webp)$/i', $path) || ! is_file(public_path($path))) return null;
+        return url($path).'?id='.substr(hash_file('sha256', public_path($path)), 0, 20);
+    }
+
+    /** Discover existing local assets and public imports declared by the native stylesheets. */
+    public function dependencies(array $styles): array
+    {
+        $assets = []; $visited = [];
+        $visit = function (string $address) use (&$visit, &$assets, &$visited): void {
+            if (isset($visited[$address])) return;
+            $visited[$address] = true;
+            $path = parse_url($address, PHP_URL_PATH);
+            if (!str_ends_with($path, '.css') || !is_file(public_path($path))) return;
+            preg_match_all('/url\(\s*["\']?([^"\'\)]+)["\']?\s*\)|@import\s+["\']([^"\']+)["\']/', file_get_contents(public_path($path)), $matches, PREG_SET_ORDER);
+            foreach ($matches as $match) {
+                $relative = trim($match[1] ?: ($match[2] ?? ''));
+                if (str_starts_with($relative, 'data:') || str_starts_with($relative, '#')) continue;
+                $uri = \GuzzleHttp\Psr7\UriResolver::resolve(new \GuzzleHttp\Psr7\Uri($address), new \GuzzleHttp\Psr7\Uri($relative));
+                if ($uri->getScheme() === 'https' && $uri->getHost() !== parse_url(url('/'), PHP_URL_HOST)) {
+                    $assets[(string) $uri] = (string) $uri;
+                    continue;
+                }
+                if (!$this->versionedLocalAsset((string) $uri)) continue;
+                $asset = url('/'.ltrim($uri->getPath(), '/')).($uri->getQuery() ? '?'.$uri->getQuery() : '');
+                $assets[$asset] = $asset;
+                $visit($asset);
+            }
+        };
+        foreach ($styles as $style) $visit($style);
+        return array_values($assets);
+    }
+
     public function worker() : string
     {
         $assets = $this->urls();

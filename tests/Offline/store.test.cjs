@@ -77,3 +77,37 @@ test('null, false, zero and multiple selections are preserved in the durable pay
         assert.deepEqual(row.pending.payload.value, value);
     }
 });
+
+test('dependent answers share one durable operation, including unchanged context', () => {
+    const first = state.edit(state.fresh('doc', { ...field(), id: 'nc', syncGroup: 'improvement' }), 'Rumore');
+    const second = state.fresh('doc', { ...field(), id: 'action', syncGroup: 'improvement', value: 'Intervento A' });
+    const unrelated = state.fresh('doc', { ...field(), id: 'notes' });
+    const prepared = state.prepareGroup([first, second, unrelated], first, 'owner', 'group-one');
+    assert.equal(prepared.length, 2);
+    assert.deepEqual(first.pending.payload.related, [{ row_id: 'action', schema: 's1', revision: 'r1', value: 'Intervento A' }]);
+    assert.deepEqual(first.pending.payload, second.pending.payload);
+    assert.equal(unrelated.pending, null);
+});
+
+test('a lost grouped response preserves its payload and newer edits until acknowledged', () => {
+    const first = state.edit(state.fresh('doc', { ...field(), id: 'nc', syncGroup: 'group' }), 'Rumore');
+    const second = state.fresh('doc', { ...field(), id: 'action', syncGroup: 'group', value: 'Intervento A' });
+    state.prepareGroup([first, second], first, 'owner', 'one');
+    state.edit(second, 'Intervento B');
+    state.prepareGroup([first, second], second, 'owner', 'two');
+    assert.equal(second.pending.payload.operation_id, 'one');
+    assert.equal(second.pending.payload.related[0].value, 'Intervento A');
+    state.acknowledge(second, { operation_id: 'one', field: { ...second.field, value: 'Intervento A', revision: 'r2' } });
+    assert.equal(second.value, 'Intervento B');
+    assert.equal(second.dirty, true);
+    assert.equal(second.field.revision, 'r2');
+});
+
+test('a conflict in one dependent answer blocks preparation of the whole group', () => {
+    const first = state.edit(state.fresh('doc', { ...field(), syncGroup: 'group' }), 'local');
+    const second = state.fresh('doc', { ...field(), id: 'other', syncGroup: 'group' });
+    second.problem = { kind: 'conflict' };
+    assert.deepEqual(state.prepareGroup([first, second], first, 'owner', 'one'), []);
+    assert.equal(first.pending, null);
+    assert.equal(second.pending, null);
+});

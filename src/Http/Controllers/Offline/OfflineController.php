@@ -55,10 +55,33 @@ class OfflineController extends Controller
             'schema' => 'required|string|size:64',
             'revision' => 'required|string|size:64',
             'value' => 'present',
+            'related' => 'sometimes|array|max:20',
+            'related.*.row_id' => 'required|string|max:255|distinct',
+            'related.*.schema' => 'required|string|size:64',
+            'related.*.revision' => 'required|string|size:64',
+            'related.*.value' => 'present',
         ]);
         $dossiers = $questionnaire->dossiers(Filecabinet::getProjectClassName()::findOrFail($filecabinet));
         abort_unless($dossiers->has($dossier), 404);
 
         return response()->json($sync->apply($dossiers->get($dossier), $input))->header('Cache-Control', 'no-store');
+    }
+
+    public function upload(Request $request, string $filecabinet, string $dossier, OfflineQuestionnaire $questionnaire, OfflineSync $sync)
+    {
+        $input = $request->validate([
+            'owner' => 'required|string|size:64',
+            'operation_id' => 'required|uuid',
+            'row_id' => 'required|string|max:255',
+            'schema' => 'required|string|size:64',
+            'sha256' => ['required', 'string', 'regex:/^[a-f0-9]{64}$/'],
+            'file' => 'required|file',
+        ]);
+        unset($input['file']);
+        $dossiers = $questionnaire->dossiers(Filecabinet::getProjectClassName()::findOrFail($filecabinet));
+        abort_unless($dossiers->has($dossier), 404);
+
+        return response()->json($sync->upload($dossiers->get($dossier), $input, $request->file('file')))
+            ->header('Cache-Control', 'no-store');
     }
 }

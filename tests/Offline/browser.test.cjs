@@ -20,10 +20,24 @@ const fields = [
     { id: 'choices', dossierId: 'two', label: 'Aree verificate', type: 'multipleSelect', options: [{ value: 'A', label: 'Magazzino' }, { value: 'B', label: 'Uffici' }], value: null },
     { id: 'file', dossierId: 'two', label: 'Fotografie', type: 'file', editable: false, reason: 'Da completare online', value: null },
 ].map(field => ({ editable: true, options: [], schema: 's1', revision: 'r1', ...field }));
-const snapshot = () => ({ format: 1, owner, id: 'cabinet', title: 'Sopralluogo · Sede di Milano', downloadedAt: new Date().toISOString(), sections: [
-    { id: 'one', title: '01 · Informazioni generali', description: 'Compila i dati del referente e le osservazioni sul sopralluogo.', fields: fields.filter(f => f.dossierId === 'one') },
-    { id: 'two', title: '02 · Verifiche operative', fields: fields.filter(f => f.dossierId === 'two') },
-] });
+// Synthetic transport fixture. The Laravel browser test verifies the real shared Blade components.
+const escape = value => String(value).replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;');
+const component = field => {
+    const options = field.type === 'boolean' ? [{value:'true',label:'Sì'},{value:'false',label:'No'}] : field.options;
+    const input = ['singleSelect','multipleSelect','boolean'].includes(field.type)
+        ? `<select name="${field.id}" ${field.type === 'multipleSelect' ? 'multiple' : ''}><option value="">Seleziona…</option>${options.map(option => `<option value="${escape(option.value)}">${escape(option.label)}</option>`).join('')}</select>`
+        : field.type === 'textarea' ? `<textarea name="${field.id}"></textarea>` : `<input name="${field.id}" type="${field.type === 'integer' ? 'number' : field.type === 'file' ? 'file' : 'text'}">`;
+    return `<div class="fieldcontainer" data-filecabinet-row="${field.id}"><label>${escape(field.label)}</label>${input}</div>`;
+};
+const present = field => ({ ...field, html: component(field) });
+const snapshot = () => {
+    const sections = [
+        { id: 'one', title: '01 · Informazioni generali', fields: fields.filter(f => f.dossierId === 'one').map(present) },
+        { id: 'two', title: '02 · Verifiche operative', fields: fields.filter(f => f.dossierId === 'two').map(present) },
+    ];
+    return { format: 1, owner, id: 'cabinet', title: 'Sopralluogo · Sede di Milano', downloadedAt: new Date().toISOString(), sections,
+        presentation: { version: 1, html: sections.map(section => `<section data-filecabinet-category="${section.id}"><h2>${section.title}</h2><form>${section.fields.map(field => field.html).join('')}</form></section>`).join(''), styles: [], css: [], behaviors: [], schemas: Object.fromEntries(fields.map(field => [field.id, field.schema])) } };
+};
 let html = fs.readFileSync(path.join(root, 'resources/views/offline/shell.blade.php'), 'utf8');
 const scriptUrl = '/js/app.js?id=bundle-one';
 const styleUrl = '/css/ilbronza.filecabinet.offline.css?id=style-one';
@@ -35,7 +49,7 @@ const server = http.createServer(async (req, res) => {
     if (pathname.includes('/api/') && unavailable === 'html') { res.writeHead(503, { 'Content-Type': 'text/html' }); return res.end('Gateway unavailable'); }
     if (pathname.includes('/api/') && unavailable) return send(503, { message: 'Temporarily unavailable' });
     if (pathname === prefix + 'app') { res.writeHead(200, { 'Content-Type': 'text/html' }); return res.end(html); }
-    if (pathname === '/ordinary') { res.writeHead(200, { 'Content-Type': 'text/html' }); return res.end(`<html><head><script src="${scriptUrl}"></script></head><body>Ordinary app page</body></html>`); }
+    if (pathname === '/ordinary') { res.writeHead(200, { 'Content-Type': 'text/html' }); return res.end(`<html><head><meta charset="utf-8"><script src="${scriptUrl}"></script></head><body>Ordinary app page</body></html>`); }
     if (pathname === '/js/app.js') {
         res.writeHead(200, { 'Content-Type': 'application/javascript' });
         return res.end(fs.readFileSync(path.join(buildDirectory, 'app.js')));
@@ -57,11 +71,11 @@ const server = http.createServer(async (req, res) => {
         if (body.owner !== currentOwner) return send(403, { message: 'Wrong user' });
         if (receipts.has(body.operation_id)) return send(200, receipts.get(body.operation_id));
         const field = fields.find(f => f.id === body.row_id);
-        if (body.revision !== field.revision || body.schema !== field.schema) return send(409, { message: 'Il campo è cambiato sul server.', field });
+        if (body.revision !== field.revision || body.schema !== field.schema) return send(409, { message: 'Il campo è cambiato sul server.', field: present(field) });
         field.value = body.value;
         field.revision += 'x';
         writes++;
-        const response = { operation_id: body.operation_id, field: structuredClone(field) };
+        const response = { operation_id: body.operation_id, field: structuredClone(present(field)) };
         receipts.set(body.operation_id, response);
         if (dropNextResponse) { dropNextResponse = false; req.socket.destroy(); return; }
         return send(200, response);
@@ -77,7 +91,7 @@ async function waitFor(check, message) {
     const entry = path.join(buildDirectory, 'entry.js');
     fs.writeFileSync(entry, 'require(' + JSON.stringify(path.join(root, 'resources/assets/js/ilbronza.filecabinet.offline.js')) + ');');
     await new Promise((resolve, reject) => {
-        const compiler = webpack({ mode: 'production', entry, target: 'web', devtool: false,
+        const compiler = webpack({ mode: 'production', entry, target: 'web', devtool: false, resolve: { modules: require.resolve.paths('jquery') },
             output: { path: buildDirectory, filename: 'app.js' } });
         compiler.run((error, stats) => compiler.close(closeError => {
             if (error || closeError) reject(error || closeError);
@@ -92,7 +106,7 @@ async function waitFor(check, message) {
         const context = await browser.newContext({ viewport: { width: 1280, height: 960 } });
         const page = await context.newPage();
         const errors = [];
-        page.on('pageerror', error => errors.push(error.message));
+        page.on('pageerror', error => errors.push(error.stack || error.message));
         const url = `http://127.0.0.1:${server.address().port}${prefix}app?cabinet=cabinet&owner=${owner}`;
         await page.goto(new URL('/ordinary', url).href);
         assert.deepEqual(await page.evaluate(async () => await indexedDB.databases()), []);
@@ -181,7 +195,14 @@ async function waitFor(check, message) {
         fields[0].type = 'singleSelect'; fields[0].schema = 's2'; fields[0].revision += 'x';
         fields[0].options = [{ value: 'Local draft', label: 'Local draft' }, { value: 'Server choice', label: 'Server choice' }];
         fields[0].value = 'Server choice';
+        await page.route('**/offline/api/sync/**', route => route.abort('failed'));
         await context.setOffline(false);
+        await page.getByRole('button', { name: 'Aggiorna questionario' }).click();
+        await page.waitForFunction(() => !document.getElementById('refresh').disabled);
+        assert.equal(await page.locator('#field-name').evaluate(node => node.tagName), 'INPUT');
+        assert.equal(await page.locator('#field-name').inputValue(), 'Local draft');
+        await page.unroute('**/offline/api/sync/**');
+        await page.getByRole('button', { name: 'Sincronizza ora' }).click();
         await page.getByRole('button', { name: 'Conserva la mia risposta' }).waitFor();
         await page.getByRole('button', { name: 'Conserva la mia risposta' }).click();
         await page.waitForFunction(() => document.getElementById('field-name').tagName === 'SELECT');
@@ -206,7 +227,7 @@ async function waitFor(check, message) {
         await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
         await page.screenshot({ path: '/tmp/filecabinet-offline-mobile.png' });
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
-        assert.equal(await page.locator('header').count(), 1);
+        assert.equal(await page.locator('.filecabinet-offline-toolbar').count(), 1);
         assert.deepEqual(errors, []);
         console.log('PASS mobile layout and no uncaught browser exceptions');
 
@@ -214,7 +235,7 @@ async function waitFor(check, message) {
             type: 'text', value: null, editable: true, options: [], schema: 's1', revision: 'r1' });
         await page.getByRole('button', { name: 'Aggiorna questionario' }).click();
         await page.waitForSelector('#field-large-999');
-        assert.equal(await page.locator('.field').count(), 1006);
+        assert.equal(await page.locator('[data-filecabinet-row]').count(), 1006);
         await context.setOffline(true);
         await page.locator('#field-large-999').fill('Ultima risposta del questionario');
         await page.waitForFunction(() => document.getElementById('status').textContent.includes('da sincronizzare'));
