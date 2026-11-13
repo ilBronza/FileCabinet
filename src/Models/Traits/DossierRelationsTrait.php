@@ -22,7 +22,7 @@ trait DossierRelationsTrait
 		return $this->belongsToMany(
 			Filecabinet::getProjectClassName(),
 			config('filecabinet.models.dossierFilecabinet.table')
-		)->using(DossierFilecabinet::getProjectClassName());
+		)->using(DossierFilecabinet::getProjectClassName())->wherePivotNull('deleted_at');
 	}
 
 	public function populator()

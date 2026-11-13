@@ -49,7 +49,7 @@ trait FilecabinetRelationsTrait
 		return $this->belongsToMany(
 			Dossier::getProjectClassName(),
 			config('filecabinet.models.dossierFilecabinet.table')
-		)->using(DossierFilecabinet::getProjectClassName());
+		)->using(DossierFilecabinet::getProjectClassName())->wherePivotNull('deleted_at');
 	}
 
 	public function getDossiers() : Collection

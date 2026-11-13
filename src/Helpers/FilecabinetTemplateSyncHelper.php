@@ -4,122 +4,77 @@ namespace IlBronza\FileCabinet\Helpers;
 
 use IlBronza\Category\Helpers\HierarchicalCategoryExtractorHelper;
 use IlBronza\FileCabinet\Models\Filecabinet;
-use IlBronza\FileCabinet\Models\FilecabinetTemplate;
-use IlBronza\FileCabinet\Models\Form;
-use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 
+/** Synchronize the category tree and associations; never delete dossiers or answers. */
 class FilecabinetTemplateSyncHelper
 {
-	static function sync(Filecabinet $filecabinet) : bool
-	{
-		$rootFilecabinet = $filecabinet->isRoot() ? $filecabinet : $filecabinet->getRoot();
+    public static function sync(Filecabinet $filecabinet): bool
+    {
+        $root = $filecabinet->isRoot() ? $filecabinet : $filecabinet->getRoot();
+        $template = $root->getFilecabinetTemplate();
+        $owner = $root->getFilecabinetable();
+        if (! $template || ! $owner || ! $template->getCategory())
+            return false;
 
-		if(! $filecabinetTemplate = $rootFilecabinet->getFilecabinetTemplate())
-			return false;
+        return $root->getConnection()->transaction(function () use ($root, $template, $owner) {
+            $root->newQuery()->whereKey($root->getKey())->lockForUpdate()->firstOrFail();
+            $tree = HierarchicalCategoryExtractorHelper::extractRecursiveCategorizables($template->getCategory(), ['forms', 'directForms']);
+            $root->load('recursiveChildren');
+            $flatten = function ($cabinet) use (&$flatten) {
+                return collect([$cabinet])->merge($cabinet->recursiveChildren->flatMap($flatten));
+            };
+            $existing = $flatten($root)->keyBy('category_id');
+            $visited = [];
+            $changed = static::syncNode($tree, $root, $owner, $template, $existing, $visited);
+            // Structural nodes removed from the template disappear without model delete cascades.
+            foreach ($existing as $cabinet) {
+                if (! in_array($cabinet->getKey(), $visited, true) && ! $cabinet->isRoot()) {
+                    $cabinet->newQuery()->whereKey($cabinet->getKey())->update(['deleted_at' => now()]);
+                    $changed = true;
+                }
+            }
+            return $changed;
+        });
+    }
 
-		if(! $model = $rootFilecabinet->getFilecabinetable())
-			return false;
+    private static function syncNode($node, Filecabinet $cabinet, $owner, $template, $existing, array &$visited): bool
+    {
+        $changed = false;
+        $attributes = ['filecabinet_template_id' => $template->getKey(), 'sorting_index' => $node->getCategory()->sorting_index];
+        foreach ($attributes as $key => $value)
+            $cabinet->{$key} = $value;
+        if ($cabinet->isDirty()) {
+            $cabinet->save();
+            $changed = true;
+        }
 
-		$desiredTree = HierarchicalCategoryExtractorHelper::extractRecursiveCategorizables(
-			$filecabinetTemplate->getCategory(),
-			[
-				'forms',
-				'directForms'
-			]
-		);
+        $visited[] = $cabinet->getKey();
+        $dossiers = collect();
+        foreach ($node->getFormElements()->unique('id') as $form) {
+            $instances = DossierCreatorHelper::ownerDossiers($owner)->where('form_id', $form->getKey())->get();
+            if ($instances->isEmpty() && $form->canAutomaticallyBeCreatedBy($owner))
+                $instances->push(DossierCreatorHelper::createByForm($owner, $form));
+            $dossiers = $dossiers->merge($instances);
+        }
+        $changed = (bool) AttachExistingDossiersHelper::attach($cabinet, $dossiers) || $changed;
+        $obsolete = DB::connection($cabinet->getConnectionName())->table($cabinet->dossiers()->getTable())
+            ->where('filecabinet_id', $cabinet->getKey())->whereNull('deleted_at');
+        if ($dossiers->isNotEmpty())
+            $obsolete->whereNotIn('dossier_id', $dossiers->pluck('id')->all());
+        $changed = (bool) $obsolete->update(['deleted_at' => now(), 'updated_at' => now()]) || $changed;
 
-		return static::syncNode($desiredTree, $rootFilecabinet, $model, $filecabinetTemplate);
-	}
-
-	private static function syncNode(
-		FilecabinetNodeCollection $node,
-		Filecabinet $filecabinet,
-		Model $model,
-		FilecabinetTemplate $filecabinetTemplate
-	) : bool
-	{
-		$changed = false;
-
-		if(($filecabinet->filecabinet_template_id ?? null) !== $filecabinetTemplate->getKey())
-		{
-			$filecabinet->filecabinetTemplate()->associate($filecabinetTemplate);
-			$filecabinet->save();
-			$changed = true;
-		}
-
-		$changed = static::syncSortingIndexByCategory($filecabinet) || $changed;
-
-		foreach($node->getFormElements() as $form)
-			$changed = static::syncForm($filecabinet, $model, $form) || $changed;
-
-		foreach($node->getChildrenCategories()->sortBy('category.sorting_index') as $childNode)
-			$changed = static::syncChildCategoryNode($childNode, $filecabinet, $model, $filecabinetTemplate) || $changed;
-
-		return $changed;
-	}
-
-	private static function syncSortingIndexByCategory(Filecabinet $filecabinet) : bool
-	{
-		$categorySortingIndex = $filecabinet->getCategory()->sorting_index ?? null;
-
-		if($categorySortingIndex === null)
-			return false;
-
-		if(($filecabinet->sorting_index ?? null) == $categorySortingIndex)
-			return false;
-
-		$filecabinet->sorting_index = $categorySortingIndex;
-		$filecabinet->save();
-
-		return true;
-	}
-
-	private static function syncForm(Filecabinet $filecabinet, Model $model, Form $form) : bool
-	{
-		$dossier = DossierCreatorHelper::getOrCreateByForm($model, $form);
-
-		if($filecabinet->dossiers()->whereKey($dossier->getKey())->exists())
-			return false;
-
-		$filecabinet->dossiers()->syncWithoutDetaching([$dossier->getKey()]);
-
-		return true;
-	}
-
-	private static function syncChildCategoryNode(
-		FilecabinetNodeCollection $childNode,
-		Filecabinet $parentFilecabinet,
-		Model $model,
-		FilecabinetTemplate $filecabinetTemplate
-	) : bool
-	{
-		$category = $childNode->getCategory();
-
-		$childFilecabinet = $model->filecabinets()
-			->where('parent_id', $parentFilecabinet->getKey())
-			->where('category_id', $category->getKey())
-			->first();
-
-		$changed = false;
-
-		if(! $childFilecabinet)
-		{
-			$childFilecabinet = FilecabinetCreatorHelper::createByCategoryAndParent(
-				$model,
-				$category,
-				$parentFilecabinet
-			);
-
-			$childFilecabinet->filecabinetTemplate()->associate($filecabinetTemplate);
-			$childFilecabinet->sorting_index = $category->sorting_index ?? ($childFilecabinet->sorting_index ?? null);
-			$childFilecabinet->save();
-
-			$changed = true;
-		}
-		else
-			$changed = static::syncSortingIndexByCategory($childFilecabinet) || $changed;
-
-		return static::syncNode($childNode, $childFilecabinet, $model, $filecabinetTemplate) || $changed;
-	}
+        foreach ($node->getChildrenCategories()->sortBy('category.sorting_index') as $childNode) {
+            $child = $existing->get($childNode->getCategory()->getKey());
+            if (! $child) {
+                $class = Filecabinet::getProjectClassName();
+                $child = new $class;
+                $child->category()->associate($childNode->getCategory());
+                $child->filecabinetable()->associate($owner);
+            }
+            $child->parent_id = $cabinet->getKey();
+            $changed = static::syncNode($childNode, $child, $owner, $template, $existing, $visited) || $changed;
+        }
+        return $changed;
+    }
 }
-

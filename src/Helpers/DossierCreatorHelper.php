@@ -10,9 +10,17 @@ use Illuminate\Database\Eloquent\Model;
 
 class DossierCreatorHelper
 {
+    public static function ownerDossiers(Model $model)
+    {
+        $relation = method_exists($model, 'getFilecabinetDossiersRelationName')
+            ? $model->getFilecabinetDossiersRelationName() : 'dossiers';
+
+        return $model->{$relation}();
+    }
+
     static function makeDossierrowFromFormrow(Formrow $formrow) : Dossierrow
     {
-        $dossierrow = Dossierrow::make();
+        $dossierrow = Dossierrow::getProjectClassName()::make();
         $dossierrow->formrow()->associate($formrow);
 
         return $dossierrow;
@@ -20,11 +28,9 @@ class DossierCreatorHelper
 
     static function addFormrowToDossier(Dossier $dossier, Formrow $formrow) : Dossierrow
     {
-        $dossierrow = $dossier->dossierrows()->save(
-            static::makeDossierrowFromFormrow(
-                $formrow
-            )
-        );
+        $dossierrow = $dossier->dossierrows()->make();
+        $dossierrow->formrow()->associate($formrow);
+        $dossierrow->save();
 
         return $dossierrow;
     }
@@ -75,18 +81,14 @@ class DossierCreatorHelper
 
     static function makeByForm(Form $form, bool $withDossierrows = false) : Dossier
     {
-        $dossier = Dossier::make();
+        $dossier = Dossier::getProjectClassName()::make();
         $dossier->form()->associate($form);
 
         $dossier->sorting_index = $form->getSortingIndex();
         $dossier->save();
 
         foreach($form->getFormrows() as $formrow)
-            $dossier->dossierrows()->save(
-                static::makeDossierrowFromFormrow(
-                    $formrow
-                )
-            );
+            static::addFormrowToDossier($dossier, $formrow);
 
 		if($withDossierrows)
 			$dossier->dossierrows()->get();
@@ -96,11 +98,12 @@ class DossierCreatorHelper
 
     static function getOrCreateByForm(Model $model, Form $form, bool $withDossierrows = false) : Dossier
     {
-		if($model->relationLoaded('dossiers'))
-			if($dossier = $model->dossiers->firstWhere('form_id', $form->getKey()))
+		$relation = method_exists($model, 'getFilecabinetDossiersRelationName') ? $model->getFilecabinetDossiersRelationName() : 'dossiers';
+        if($model->relationLoaded($relation))
+			if($dossier = $model->{$relation}->firstWhere('form_id', $form->getKey()))
 				return $dossier;
 
-		$query = $model->dossiers()->byForm($form);
+		$query = static::ownerDossiers($model)->byForm($form);
 
 		if($withDossierrows)
 			$query->with('dossierrows');
@@ -123,7 +126,7 @@ class DossierCreatorHelper
     {
         $dossier = static::makeByForm($form, $withDossierrows);
 
-        $dossier = $model->dossiers()->save($dossier);
+        $dossier = static::ownerDossiers($model)->save($dossier);
 
 
         if($parentDossier)

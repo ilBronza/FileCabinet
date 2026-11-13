@@ -25,7 +25,7 @@ class FilecabinetPopulateController extends FilecabinetDisplayController
         if($this->populationOrderIsCorrect())
         {
             if(! $this->filecabinet->hasDossiers()&&($this->filecabinet->isRoot()))
-                if($children = $this->filecabinet->getChildren()->first())
+                if($children = $this->filecabinet->children()->orderBy('sorting_index')->first())
                     return redirect()->to($children->getPopulateUrl());
 
             return $this->display($this->filecabinet);

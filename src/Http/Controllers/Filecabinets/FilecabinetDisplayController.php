@@ -45,6 +45,13 @@ class FilecabinetDisplayController extends FilecabinetCRUD
 
         FilecabinetTemplateSyncHelper::sync($this->getModel());
 
+        $filecabinet = $this->getModel()->fresh();
+        if (! $filecabinet || $filecabinet->trashed()) {
+            $root = $this->getModel()->getRoot();
+            return redirect()->to($root->getPopulateUrl());
+        }
+        $this->setModel($filecabinet);
+
         $this->setRootFilecabinet();
 
         $navbar = $this->buildNavbar();
