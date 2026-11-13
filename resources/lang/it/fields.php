@@ -1,6 +1,10 @@
 <?php
 
 return [
+    'collapsible_menu' => 'Menu delle sezioni',
+    'menu_use_configuration' => 'Usa configurazione',
+    'menu_fixed' => 'Menu fisso',
+    'menu_collapsible' => 'Menu a scomparsa',
     'population_layout' => 'Visualizzazione in compilazione',
     'populationSettings' => 'Visualizzazione in compilazione',
     'show_children_content' => 'Mostra anche il contenuto delle sottosezioni',

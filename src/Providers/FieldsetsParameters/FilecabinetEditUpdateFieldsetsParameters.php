@@ -14,6 +14,17 @@ class FilecabinetEditUpdateFieldsetsParameters extends FieldsetParametersFile
                 'translationPrefix' => 'filecabinet::fields',
                 'fields' => [
                     'population_layout' => PopulationLayout::fieldParameters(),
+                    'collapsible_menu' => [
+                        'type' => 'filecabinet::providers.formFields.filecabinetMenu',
+                        'multiple' => false,
+                        'mustBeSorted' => false,
+                        'list' => [
+                            '' => __('filecabinet::fields.menu_use_configuration'),
+                            0 => __('filecabinet::fields.menu_fixed'),
+                            1 => __('filecabinet::fields.menu_collapsible'),
+                        ],
+                        'rules' => 'present|nullable|boolean',
+                    ],
                 ],
                 'width' => ['large@m'],
             ],

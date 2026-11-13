@@ -3,15 +3,6 @@
 <div class="uk-card uk-card-default uk-card-small" data-filecabinet-category="{{ $filecabinet->getKey() }}">
     <div class="uk-card-header">
         <div uk-grid>
-            @if($targetModel = $filecabinet->getFilecabinetable())
-            <span class="uk-h1 uk-width-1-1">
-                <a href="{{ $targetModel->getEditUrl() }}">
-                    <i uk-icon="file-edit"></i>
-                </a>
-                
-                {{ $filecabinet->getFilecabinetable()->getFilecabinetModelName() }}
-            </span>
-            @endif
             <span class="uk-h2 uk-width-1-1 uk-flex uk-flex-middle">
                 @if(! $filecabinet->isRoot() && $filecabinet->canGeneratePartialPdf())
                     @php($partialPdfButton = $filecabinet->getGeneratePartialPdfButton())

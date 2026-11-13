@@ -37,10 +37,6 @@ trait FilecabinetButtonsRoutesTrait
 
 	public function getPopulationNavbar() : Navbar
 	{
-		$this->addNavbarButton(
-			$this->getGenerateTotalPdfButton()
-		);
-
 		return $this->getButtonsNavbar()->setSmall();
 	}
 

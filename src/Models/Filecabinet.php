@@ -37,6 +37,15 @@ class Filecabinet extends BaseFileCabinetModel implements
         return \IlBronza\FileCabinet\Helpers\PopulationLayout::resolve(null, $this);
     }
 
+    protected $casts = [
+        'collapsible_menu' => 'boolean',
+    ];
+
+    public function usesCollapsibleMenu() : bool
+    {
+        return $this->collapsible_menu ?? (bool) config('filecabinet.population.collapsible_menu', false);
+    }
+
     public function getContentElements() : Collection
     {
         if ($this->pdfRendering)

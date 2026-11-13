@@ -125,6 +125,8 @@ return [
         // Form.population_layout > Filecabinet.population_layout > this default.
         // cards, table, table_vertical, dl, dl_horizontal; null overrides inherit.
         'layout' => 'cards',
+        // Per-filecabinet collapsible_menu overrides this when it is not null.
+        'collapsible_menu' => false,
     ],
 
     'formrows' => [

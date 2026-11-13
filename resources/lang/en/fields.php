@@ -1,6 +1,10 @@
 <?php
 
 return [
+    'collapsible_menu' => 'Sections menu',
+    'menu_use_configuration' => 'Use configuration',
+    'menu_fixed' => 'Fixed menu',
+    'menu_collapsible' => 'Collapsible menu',
     'population_layout' => 'Population layout',
     'populationSettings' => 'Population layout',
 	'pdfSettings' => 'Impostazioni pdf',

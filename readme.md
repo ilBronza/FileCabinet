@@ -22,6 +22,39 @@ and editable vertical or horizontal description lists. Layout priority is **Form
 Filecabinet > `filecabinet.population.layout`**; nullable overrides inherit.
 See [population layouts](docs/population-layouts.md) for setup and available values.
 
+## Sections menu
+
+`filecabinet.population.collapsible_menu` defaults to `false`: the sections menu
+stays visible in a fixed column. Set it to `true` to hide it in a side panel
+opened with the menu icon, leaving the form at full width.
+This applies to both population and read-only display pages.
+
+Each section with children has two discreet Font Awesome controls: the single
+chevron toggles only that section, preserving its descendants' states; the double
+chevron expands or collapses the entire branch recursively. Section links still
+open the corresponding page. Expansion states survive section changes and page
+reloads in the same browser tab, separately for each user and root filecabinet.
+Stable section links identify branches even if the menu is reordered. On the
+first visit, the path to the current section starts expanded. If browser storage
+is unavailable, both controls still work without persistence. The fixed sidebar
+stays sticky while scrolling; tall menus scroll within the viewport height.
+
+After running `php artisan migrate`, each filecabinet can override the default
+with its nullable boolean `collapsible_menu` column:
+
+- `null`: inherit the configuration, including future config changes;
+- `true`: use the collapsible menu;
+- `false`: keep the menu visible.
+
+The filecabinet edit form exposes these three states as **Usa configurazione**,
+**Menu fisso** and **Menu a scomparsa**. Editing and updating use the same manager
+role middleware as the filecabinet index, plus the existing model update checks.
+
+```php
+$filecabinet->collapsible_menu = false;
+$filecabinet->save();
+```
+
 ## Boolean rendering
 
 `FormrowBoolean::renderValueForView()` uses `filecabinet.formrows.boolean.render_true`
