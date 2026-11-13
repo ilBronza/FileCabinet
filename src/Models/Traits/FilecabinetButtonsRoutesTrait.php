@@ -31,7 +31,7 @@ trait FilecabinetButtonsRoutesTrait
         return Button::create([
             'href' => $this->getGeneratePartialPdfUrl(),
             'text' => 'filecabinet::buttons.generatePartialPdf',
-            'icon' => 'file-lines'
+            'icon' => 'file-pdf'
         ]);
 	}
 

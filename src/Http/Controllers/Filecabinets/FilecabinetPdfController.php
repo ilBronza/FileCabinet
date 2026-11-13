@@ -6,11 +6,13 @@ use Barryvdh\DomPDF\Facade\Pdf;
 use Dompdf\Dompdf;
 use IlBronza\FileCabinet\Helpers\FilecabinetPdfTreeHelper;
 use IlBronza\FileCabinet\Models\Filecabinet;
+use Illuminate\Support\Str;
 
 class FilecabinetPdfController extends FilecabinetDisplayController
 {
     public $allowedMethods = [
-        'generateTotalPdf'
+        'generateTotalPdf',
+        'generatePartialPdf',
     ];
 
     public function getView() : string
@@ -124,7 +126,17 @@ class FilecabinetPdfController extends FilecabinetDisplayController
 
     public function getPdfFilename(Filecabinet $filecabinet)
     {
-        return $filecabinet->filecabinetable->getPdfFilename();
+        $owner = $filecabinet->getFilecabinetable() ?? $filecabinet->getRoot()?->getFilecabinetable();
+
+        return $owner->getPdfFilename();
+    }
+
+    public function getPartialPdfFilename(Filecabinet $filecabinet): string
+    {
+        $filename = pathinfo($this->getPdfFilename($filecabinet), PATHINFO_FILENAME);
+        $section = Str::slug($filecabinet->getName()) ?: $filecabinet->getKey();
+
+        return $filename . '-' . $section . '.pdf';
     }
 
     public function generateTotalPdf(string $filecabinet)
@@ -135,18 +147,35 @@ class FilecabinetPdfController extends FilecabinetDisplayController
 
         $this->assignPdfModel();
 
-		if($filecabinet->getFilecabinetTemplate()->mustPrintMenu())
+        return $this->renderPdf($this->getPdfFilename($filecabinet));
+    }
+
+    public function generatePartialPdf(string $filecabinet)
+    {
+        $filecabinet = $this->findModel($filecabinet);
+
+        $this->rootFilecabinet = $filecabinet::getChildTreeWithRelatedElements($filecabinet->getKey(), ['dossiers']);
+        $this->setModel($this->getRootFilecabinet());
+        FilecabinetPdfTreeHelper::prepare($this->getModel());
+
+        return $this->renderPdf($this->getPartialPdfFilename($filecabinet));
+    }
+
+    protected function renderPdf(string $filename)
+    {
+        $filecabinet = $this->getModel();
+        $template = $filecabinet->getFilecabinetTemplate() ?? $filecabinet->getRoot()?->getFilecabinetTemplate();
+
+        if ($template?->mustPrintMenu())
             $navbar = $this->buildNavbar()->setViewFolder('pdf');
 
         $view = $this->getView();
 
         $pdf = Pdf::loadView($view, $this->getPdfViewData($navbar ?? null));
 
-	    $pdf->set_option('isRemoteEnabled', true);
+        $pdf->set_option('isRemoteEnabled', true);
 
         $pdf->setPaper('a4', 'portrait');
-
-        $filename = $this->getPdfFilename($filecabinet);
 
         return $pdf->stream($filename);
     }
