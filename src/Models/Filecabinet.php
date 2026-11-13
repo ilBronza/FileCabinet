@@ -103,19 +103,22 @@ class Filecabinet extends BaseFileCabinetModel implements
 
 	public function getButtonBadgeText() : ? string
 	{
-		if(! $this->relationloaded('dossiers'))
-			return $this->buildButtonBadgeHtml(
-				$this->dossiers()->populated()->count(),
-				$this->dossiers()->count()
-			);
+		$dossiers = $this->getDossiersForButtonBadge();
 
 		return $this->buildButtonBadgeHtml(
-				$this->dossiers->filter(function($item)
-					{
-						return $item->isPopulated();
-					})->count(),
-				$this->dossiers->count()
-			);
+			$dossiers->filter(fn ($dossier) => $dossier->isPopulated())->count(),
+			$dossiers->count()
+		);
+	}
+
+	protected function getDossiersForButtonBadge() : Collection
+	{
+		$dossiers = collect($this->getDossiers()->all());
+
+		foreach ($this->getRecursiveChildren() as $child)
+			$dossiers = $dossiers->merge($child->getDossiersForButtonBadge());
+
+		return $dossiers->unique(fn ($dossier) => $dossier->getKey());
 	}
 
 	public function mustShowChildrenContent() : bool
