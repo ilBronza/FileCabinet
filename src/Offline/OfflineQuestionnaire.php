@@ -29,7 +29,9 @@ class OfflineQuestionnaire
         $visit = function (Dossier $dossier) use (&$visit, $result, $cabinet) {
             if ($result->has($dossier->getKey()))
                 return;
-            $this->access->authorize($dossier);
+            if (! \IlBronza\FileCabinet\Helpers\HierarchyAccess::allows($dossier, 'read'))
+                return;
+            $this->access->authorizeRead($dossier);
             if ($target = $dossier->getDossierable())
                 $this->access->authorize($target);
             $dossier->setRelation('offlineFilecabinet', $cabinet);
@@ -59,7 +61,7 @@ class OfflineQuestionnaire
                 'parentDossierId' => $dossier->parent_id,
                 'layout' => PopulationLayout::resolve($dossier->getForm(), $context),
                 'description' => strip_tags($dossier->getDescription() ?? ''),
-                'fields' => $dossier->getSortedDossierrows()->map(fn ($row) => $this->field($row))->values()->all(),
+                'fields' => \IlBronza\FileCabinet\Helpers\HierarchyAccess::visible($dossier->getSortedDossierrows())->map(fn ($row) => $this->field($row))->values()->all(),
             ];
         }
 
@@ -86,7 +88,8 @@ class OfflineQuestionnaire
         $type = Str::camel($formrow->getType());
 		$available = $row->getRowType()->isAvailable();
         $supported = $available && in_array($type, self::TYPES, true);
-        $editable = $supported && ! $row->isFormfieldReadOnly();
+        $editable = $supported && ! $row->isFormfieldReadOnly()
+            && \IlBronza\FileCabinet\Helpers\HierarchyAccess::allows($row, 'write');
         $options = [];
         $value = null;
         $rules = [];

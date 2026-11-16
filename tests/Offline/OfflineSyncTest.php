@@ -178,6 +178,77 @@ class OfflineSyncTest extends TestCase
         $this->sync = new OfflineSync($this->questionnaire, $this->access);
     }
 
+    protected function restrictField(Dossierrow $row, string $action): void
+    {
+        if (! Schema::hasTable('roles')) {
+            Schema::create('roles', function (Blueprint $table): void {
+                $table->id();
+            });
+            config([
+                'category.models.category.class' => \IlBronza\Category\Models\Category::class,
+                'category.models.category.table' => 'offline_access_categories',
+                'category.models.categorizable.table' => 'offline_access_categorizables',
+                'category.models.categorizable.class' => \IlBronza\Category\Models\Categorizable::class,
+            ]);
+            Schema::create('offline_access_categories', function (Blueprint $table): void {
+                $table->string('id')->primary();
+                $table->softDeletes();
+            });
+            Schema::create('offline_access_categorizables', function (Blueprint $table): void {
+                $table->string('category_id');
+                $table->string('categorizable_type');
+                $table->string('categorizable_id');
+                $table->softDeletes();
+            });
+        }
+        DB::table('accountmanager_model_role_actions')->insert([
+            'model_type' => $row->getFormrow()->getMorphClass(),
+            'model_id' => $row->formrow_id,
+            'action' => $action,
+            'role_id' => null,
+        ]);
+    }
+
+    public function test_field_write_revocation_rejects_offline_sync_without_changing_answers(): void
+    {
+        $row = $this->row('text', 'original');
+        $payload = $this->payload($row, 'changed');
+        $this->restrictField($row, 'write');
+        $this->assertFalse($this->questionnaire->field($row)['editable']);
+        try {
+            $this->apply($payload);
+            $this->fail('Revoked field must not be written.');
+        } catch (HttpException $exception) {
+            $this->assertSame(403, $exception->getStatusCode());
+            $this->assertSame('original', $row->fresh()->string);
+            $this->assertSame(0, DB::table(OfflineSync::TABLE)->count());
+        }
+    }
+
+    public function test_offline_snapshot_omits_unreadable_fields(): void
+    {
+        DB::table(config('filecabinet.models.dossierFilecabinet.table'))->insert([
+            'filecabinet_id' => 'cabinet',
+            'dossier_id' => 'dossier',
+        ]);
+        $hidden = $this->row('text', 'private answer');
+        $this->row('text', 'public answer');
+        $this->restrictField($hidden, 'read');
+        $response = $this->getJson('/filecabinet-manager/offline/api/snapshot/cabinet')->assertOk();
+        $response->assertDontSee('private answer')->assertSee('public answer');
+        $this->assertCount(1, $response->json('sections.0.fields'));
+    }
+
+    public function test_offline_receipt_cannot_replay_values_after_field_read_revocation(): void
+    {
+        $row = $this->row('text', 'original');
+        $payload = $this->payload($row, 'changed');
+        $this->apply($payload);
+        $this->restrictField($row, 'read');
+        $this->expectException(HttpException::class);
+        $this->apply($payload);
+    }
+
     public function test_snapshot_resolves_the_same_layout_as_population_and_identifies_columns(): void
     {
         (require __DIR__ . '/../../database/migrations/2026_11_12_000004_add_population_layout_to_forms_and_filecabinets.php')->up();

@@ -37,7 +37,11 @@ class OfflineSync
             if ($receipt)
             {
                 abort_unless(hash_equals($receipt->request_hash, $requestHash), 409, 'Identificativo di invio già utilizzato.');
-                return json_decode($receipt->response, true, 512, JSON_THROW_ON_ERROR);
+                $response = json_decode($receipt->response, true, 512, JSON_THROW_ON_ERROR);
+                // Do not return cached field values after a field-level revocation.
+                foreach (array_merge([$input], $input['related'] ?? []) as $answer)
+                    $this->authorizeRow($dossier->dossierrows()->findOrFail($answer['row_id']));
+                return $response;
             }
 
             $inputs = array_merge([$input], $input['related'] ?? []);
@@ -115,6 +119,7 @@ class OfflineSync
 
     protected function authorizeRow(Dossierrow $row) : void
     {
+        abort_unless(\IlBronza\FileCabinet\Helpers\HierarchyAccess::allows($row, 'write'), 403);
     }
 
     protected function responseFields(Dossier $dossier, array $ids) : array
