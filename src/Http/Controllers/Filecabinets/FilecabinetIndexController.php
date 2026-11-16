@@ -25,7 +25,7 @@ class FilecabinetIndexController extends FilecabinetCRUD
 
     public function getIndexElements()
     {
-        return $this->getModelClass()::all();
+        return $this->getModelClass()::all()->filter(fn ($model) => \IlBronza\FileCabinet\Helpers\HierarchyAccess::allows($model, 'read'));
     }
 
 }

@@ -46,7 +46,7 @@ trait DossierHtmlFormTrait
 
 		$previousFormrowId = null;
 
-		foreach($this->getSortedDossierrows() as $dossierrow)
+		foreach(\IlBronza\FileCabinet\Helpers\HierarchyAccess::visible($this->getSortedDossierrows()) as $dossierrow)
 		{
 			if(($previousFormrowId)&&($previousFormrowId != $dossierrow->getFormrowId()))
 				$formField->setLastOfType();
@@ -144,6 +144,8 @@ trait DossierHtmlFormTrait
 
 		foreach ($dossierrows as $dossierrow)
 		{
+			if (! \IlBronza\FileCabinet\Helpers\HierarchyAccess::allows($dossierrow, 'write') || $dossierrow->isFormfieldReadOnly())
+				continue;
 			$fieldname = $dossierrow->getFormfieldName();
 
 			$rules = FormfieldParametersHelper::getValidationRulesFromModel($dossierrow);

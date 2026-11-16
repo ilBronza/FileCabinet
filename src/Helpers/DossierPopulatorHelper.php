@@ -17,6 +17,10 @@ class DossierPopulatorHelper
 
     private function validateRequest() : array
     {
+        // Reject injected values for protected fields before any answer is saved.
+        foreach ($this->getDossierrows() as $row)
+            if ($this->getRequest()->exists($row->getFormfieldName()))
+                PopulationAccess::authorize($row, 'write');
         $rules = $this->getDossierValidationRules();
 
         return $this->getRequest()->validate($rules);
@@ -122,6 +126,8 @@ class DossierPopulatorHelper
     {
         foreach($this->getDossierrows() as $dossierrow)
 		{
+            if (! HierarchyAccess::allows($dossierrow, 'write'))
+                continue;
 			if($dossierrow->isFileType())
 				if(count($dossierrow->getMedia("*")) > 0)
 					continue;
@@ -146,6 +152,7 @@ class DossierPopulatorHelper
 
     static function populateByRequest(Request $request, Dossier $dossier)
     {
+        PopulationAccess::authorizeInput($dossier, $request);
         $helper = new static();
         $helper->setDossier($dossier)
                 ->setRequest($request)

@@ -14,7 +14,7 @@ class PopulationRenderer
         $groups = collect();
         $tables = [];
         $indexes = [];
-        $dossiers = PopulationOrdering::dossiers($dossiers);
+        $dossiers = PopulationOrdering::dossiers(HierarchyAccess::visible($dossiers));
 
         foreach ($dossiers as $dossier) {
             $formId = $dossier->form_id;
@@ -44,7 +44,7 @@ class PopulationRenderer
 
     public static function rows(Dossier $dossier): Collection
     {
-        return $dossier->getSortedDossierrows()->filter(fn ($row) => $row->getFormrow());
+        return $dossier->getSortedDossierrows()->filter(fn ($row) => $row->getFormrow() && HierarchyAccess::allows($row, 'read'));
     }
 
     public static function value(Dossier $dossier, Formrow $formrow): string
@@ -71,7 +71,8 @@ class PopulationRenderer
 
         if ($editable->isEmpty())
             return $controls;
-        $controls[] = 'archive';
+        if ($dossiers->contains(fn ($dossier) => PopulationAccess::canDelete($dossier)))
+            $controls[] = 'archive';
         if ($editable->contains(fn ($dossier) => $dossier->mustBeUpdated()))
             $controls[] = 'update';
 

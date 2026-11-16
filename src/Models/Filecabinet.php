@@ -51,14 +51,14 @@ class Filecabinet extends BaseFileCabinetModel implements
         if ($this->pdfRendering)
             return $this->getPdfDossiers();
 
-		return \IlBronza\FileCabinet\Helpers\PopulationOrdering::dossiers($this->getDossiers());
+		return \IlBronza\FileCabinet\Helpers\PopulationOrdering::dossiers(\IlBronza\FileCabinet\Helpers\HierarchyAccess::visible($this->getDossiers()));
     }
 
     public bool $pdfRendering = false;
 
     public function getPdfDossiers() : Collection
     {
-        return PdfOrderingHelper::orderedVisible($this->getDossiers(), fn ($dossier) => $dossier->getForm());
+        return PdfOrderingHelper::orderedVisible(\IlBronza\FileCabinet\Helpers\HierarchyAccess::visible($this->getDossiers()), fn ($dossier) => $dossier->getForm());
     }
 
     static $parentKeyName = 'parent_id';
@@ -133,7 +133,7 @@ class Filecabinet extends BaseFileCabinetModel implements
 		foreach ($this->getRecursiveChildren() as $child)
 			$dossiers = $dossiers->merge($child->getDossiersForButtonBadge());
 
-		return $dossiers->unique(fn ($dossier) => $dossier->getKey());
+		return \IlBronza\FileCabinet\Helpers\HierarchyAccess::visible($dossiers)->unique(fn ($dossier) => $dossier->getKey());
 	}
 
 	public function mustShowChildrenContent() : bool

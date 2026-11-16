@@ -27,7 +27,7 @@ class DossierrowIndexController extends DossierrowCRUD
     {
         return $this->getModelClass()::with(
             'formrow'
-        )->get();
+        )->get()->filter(fn ($model) => \IlBronza\FileCabinet\Helpers\HierarchyAccess::allows($model, 'read'));
     }
 
 }

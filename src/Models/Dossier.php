@@ -84,14 +84,14 @@ class Dossier extends BaseFileCabinetModel implements NavbarableElementInterface
 	public function getContentElements() : Collection
 	{
 		if ($this->pdfRendering)
-			return PdfOrderingHelper::orderedVisible($this->getChildren(), fn ($dossier) => $dossier->getForm());
+			return PdfOrderingHelper::orderedVisible(\IlBronza\FileCabinet\Helpers\HierarchyAccess::visible($this->getChildren()), fn ($dossier) => $dossier->getForm());
 
-		return \IlBronza\FileCabinet\Helpers\PopulationOrdering::dossiers($this->getChildren());
+		return \IlBronza\FileCabinet\Helpers\PopulationOrdering::dossiers(\IlBronza\FileCabinet\Helpers\HierarchyAccess::visible($this->getChildren()));
 	}
 
 	public function getPdfDossierrows() : Collection
 	{
-		return PdfOrderingHelper::orderedVisible($this->getDossierrows(), fn ($row) => $row->getFormrow());
+		return PdfOrderingHelper::orderedVisible(\IlBronza\FileCabinet\Helpers\HierarchyAccess::visible($this->getDossierrows()), fn ($row) => $row->getFormrow());
 	}
 
 	public function getAllSchedulesAttribute() : Collection

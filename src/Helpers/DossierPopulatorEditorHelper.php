@@ -17,6 +17,9 @@ class DossierPopulatorEditorHelper extends DossierPopulatorHelper
 	{
 		$dossierrowId = $this->getDossierrowId();
 
+        $row = $this->getDossier()->getDossierrowByDossierrowId($dossierrowId);
+        abort_unless($row, 404);
+        PopulationAccess::authorize($row, 'write');
 		$result = $this->getDossier()->getDossierValidationRuleByDossierrowId($dossierrowId);
 
 		return [
@@ -31,6 +34,7 @@ class DossierPopulatorEditorHelper extends DossierPopulatorHelper
 			$this->getDossierrowId()
 		);
 
+        PopulationAccess::authorize($this->dossierrow, 'write');
 		abort_unless($this->dossierrow->getRowType()->isAvailable(), 422, $this->dossierrow->getRowType()->message ?? '');
 
 		$this->dossierrow->storeRowValue(

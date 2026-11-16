@@ -20,7 +20,7 @@ class PdfOrderingHelper
 
     public static function indexElements(Builder $query): Collection
     {
-        return static::orderedVisible($query->orderBy($query->getModel()->getQualifiedKeyName())->get())
+        return static::orderedVisible(HierarchyAccess::visible($query->orderBy($query->getModel()->getQualifiedKeyName())->get()))
             ->each(function ($element, $index) {
                 // Unique display positions let RowReorder handle null or duplicate overrides.
                 $element->pdf_sorting_position = $index + 1;
@@ -33,6 +33,8 @@ class PdfOrderingHelper
             $elements = static::orderedVisible(
                 $query->orderBy($query->getModel()->getQualifiedKeyName())->lockForUpdate()->get()
             );
+            foreach ($elements as $element)
+                HierarchyAccess::authorize($element, 'write');
             $positions = $elements->mapWithKeys(fn ($element, $index) => [$element->getKey() => $index + 1])->all();
 
             foreach ($indexes as $id => $position) {

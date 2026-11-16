@@ -33,7 +33,7 @@ class DossierByFormIndexController extends DossierCRUD
 	{
 		return $this->getModelClass()::byForm($this->form)->with(
 				'filecabinets', 'dossierable', 'dossierrows.formrow', 'dossierrows.schedules'
-			)->get();
+			)->get()->filter(fn ($model) => \IlBronza\FileCabinet\Helpers\HierarchyAccess::allows($model, 'read'));
 	}
 
 }

@@ -10,6 +10,7 @@ Route::group([
 	'middleware' => [
 		'web',
 		'auth',
+        \IlBronza\FileCabinet\Http\Middleware\AuthorizeModelAccess::class,
 	],
 	'prefix' => 'filecabinet-manager',
 	'as' => config('filecabinet.routePrefix'),

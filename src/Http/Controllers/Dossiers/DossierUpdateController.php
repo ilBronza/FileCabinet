@@ -33,6 +33,8 @@ class DossierUpdateController extends DossierCRUD
 
 	public function storeFile(Request $request)
 	{
+        $row = $this->dossier->dossierrows()->findOrFail($request->fieldname);
+        \IlBronza\FileCabinet\Helpers\PopulationAccess::authorize($row, 'write');
 		if (method_exists($this->dossier, 'storeUploadedFile')) {
             $result = $this->dossier->storeUploadedFile($request);
             if ($result !== null)
@@ -74,6 +76,7 @@ class DossierUpdateController extends DossierCRUD
     public function update(Request $request, string $dossier)
     {
         $this->dossier = $this->findModel($dossier);
+        \IlBronza\FileCabinet\Helpers\PopulationAccess::authorizeInput($this->dossier, $request);
 
 		if(CrudRequestHelper::isFileUploadRequest($request))
 			return $this->storeFile($request);

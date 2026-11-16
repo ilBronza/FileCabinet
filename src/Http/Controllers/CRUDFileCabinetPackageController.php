@@ -22,7 +22,11 @@ class CRUDFileCabinetPackageController extends CRUD
             $action = request()->route()?->getActionMethod();
             $write = ! request()->isMethod('GET') && ! request()->isMethod('HEAD');
             $write = $write || in_array($action, ['createNewInstance', 'updateFields'], true);
-            \IlBronza\FileCabinet\Helpers\PopulationAccess::authorize($model, $write);
+            \IlBronza\FileCabinet\Helpers\PopulationAccess::authorize($model, request()->isMethod('DELETE') || in_array($action, ['destroy', 'deleteMedia'], true) ? 'delete' : ($write ? 'write' : 'read'));
+        }
+        elseif ($model instanceof \IlBronza\FileCabinet\Models\Form || $model instanceof \IlBronza\FileCabinet\Models\Formrow) {
+            $action = request()->isMethod('DELETE') ? 'delete' : (request()->isMethodSafe() ? 'read' : 'write');
+            \IlBronza\FileCabinet\Helpers\HierarchyAccess::authorize($model, $action);
         }
         return $model;
     }

@@ -5,7 +5,7 @@
            uk-tooltip title="{{ $controlLabel }}" aria-label="{{ $controlLabel }}">
             <i class="fa-solid fa-plus" aria-hidden="true"></i>
         </a>
-    @elseif($populationControl === 'archive')
+    @elseif($populationControl === 'archive' && \IlBronza\FileCabinet\Helpers\PopulationAccess::canDelete($dossier))
         @php($controlLabel = __('filecabinet::population.archiveInstance', ['name' => $dossier->getName(), 'number' => $dossier->getDisplaySortingIndex()]))
         <button class="population-control" type="button" data-population-archive
                 data-archive-url="{{ $dossier->getDeleteUrl() }}"

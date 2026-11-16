@@ -16,6 +16,16 @@ class FormrowCondenseController extends FormrowCRUD
 		$formrow = $this->getModelClass()::findOrFail($formrow);
 		$targetRow = $this->getModelClass()::with('form')->findOrFail($targetRow);
 
+        \IlBronza\FileCabinet\Helpers\HierarchyAccess::authorize($formrow, 'delete');
+        foreach ([
+            $formrow,
+            $targetRow,
+        ] as $field) {
+            \IlBronza\FileCabinet\Helpers\HierarchyAccess::authorize($field, 'write');
+            foreach ($field->dossierrows()->get() as $answer)
+                \IlBronza\FileCabinet\Helpers\PopulationAccess::authorize($answer, 'write');
+        }
+
 		$returnUrl = $formrow->getForm()->getShowUrl();
 
 		FormrowCondenserHelper::condense($formrow, $targetRow);

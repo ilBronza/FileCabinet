@@ -36,7 +36,7 @@ class FormIndexController extends FormCRUD
             'category',
             'parent',
             'children'
-        )->withCount('dossiers')->get();
+        )->withCount('dossiers')->get()->filter(fn ($model) => \IlBronza\FileCabinet\Helpers\HierarchyAccess::allows($model, 'read'));
     }
 
 }

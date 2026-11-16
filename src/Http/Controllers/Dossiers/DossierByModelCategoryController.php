@@ -35,11 +35,18 @@ class DossierByModelCategoryController extends DossierCRUD
 
 		foreach ($forms as $form)
 		{
+            if (! \IlBronza\FileCabinet\Helpers\HierarchyAccess::allows($form, 'read'))
+                continue;
+            if (! $documentsDossiers->firstWhere('form_id', $form->id) &&
+                (! \IlBronza\FileCabinet\Helpers\HierarchyAccess::allows($form, 'write')
+                 || (method_exists($model, 'userCanUpdate') && ! $model->userCanUpdate())))
+                continue;
 			if (! $documentDossier = $documentsDossiers->firstWhere('form_id', $form->id))
 				if(! $documentDossier = DossierCreatorHelper::automaticallyCreateByForm($model, $form))
 					continue;
 
-			$dossiers->push($documentDossier);
+            if (\IlBronza\FileCabinet\Helpers\PopulationAccess::canRead($documentDossier))
+			    $dossiers->push($documentDossier);
 		}
 
 		return view('filecabinet::dossiers._multiple', compact('dossiers'));}
@@ -58,10 +65,18 @@ class DossierByModelCategoryController extends DossierCRUD
 
 		foreach ($forms as $form)
 		{
+            if (! \IlBronza\FileCabinet\Helpers\HierarchyAccess::allows($form, 'read'))
+                continue;
+            if (! $documentsDossiers->firstWhere('form_id', $form->id) &&
+                (! \IlBronza\FileCabinet\Helpers\HierarchyAccess::allows($form, 'write')
+                 || (method_exists($model, 'userCanUpdate') && ! $model->userCanUpdate())))
+                continue;
 			if (! $documentDossier = $documentsDossiers->firstWhere('form_id', $form->id))
 				if(! $documentDossier = DossierCreatorHelper::automaticallyCreateByForm($model, $form))
 					continue;
 
+            if (! \IlBronza\FileCabinet\Helpers\PopulationAccess::canRead($documentDossier))
+                continue;
 			$formFields[$form->getSlug()] = FormField::createFromArray([
 				'showLabel' => false,
 				'name' => $form->getShortName(),

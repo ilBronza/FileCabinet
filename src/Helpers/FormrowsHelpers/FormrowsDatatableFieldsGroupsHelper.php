@@ -47,7 +47,7 @@ class FormrowsDatatableFieldsGroupsHelper
 
 		foreach ($this->getForm()->getFormrows() as $formrow)
 		{
-			if(! $formrow->canBeViewedInTable())
+			if(! $formrow->canBeViewedInTable() || ! \IlBronza\FileCabinet\Helpers\HierarchyAccess::allows($formrow, 'read'))
 				continue;
 
 			// if(! $formrow->public_frontpage)

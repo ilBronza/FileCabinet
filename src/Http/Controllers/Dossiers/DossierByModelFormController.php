@@ -21,9 +21,13 @@ class DossierByModelFormController extends DossierCRUD
 
 		$dossier = $model->getValidDossierByForm($form);
 
-		if(! $dossier)
+		if(! $dossier) {
+            abort_unless(\IlBronza\FileCabinet\Helpers\HierarchyAccess::allows($form, 'write'), 403);
+            abort_if(method_exists($model, 'userCanUpdate') && ! $model->userCanUpdate(), 403);
 			$dossier = DossierCreatorHelper::getOrCreateByForm($model, $form);
 
+        }
+        \IlBronza\FileCabinet\Helpers\PopulationAccess::authorize($dossier, 'read');
 		return $dossier->render();
 
 //		return view('filecabinet::dossiers._byModelCategoryFormFieldsTable', compact("formFields"));

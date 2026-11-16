@@ -56,6 +56,22 @@ class Dossierrow extends BaseFileCabinetModel implements FormfieldModelCompatibi
 		);
 	}
 
+    // Shared CRUD media routes call these methods outside FileCabinet's middleware.
+    public function userCanSee($user = null): bool
+    {
+        return auth()->check() && \IlBronza\FileCabinet\Helpers\PopulationAccess::canRead($this);
+    }
+
+    public function userCanUpdate($user = null): bool
+    {
+        return auth()->check() && \IlBronza\FileCabinet\Helpers\PopulationAccess::canUpdate($this);
+    }
+
+    public function userCanDelete($user = null): bool
+    {
+        return auth()->check() && \IlBronza\FileCabinet\Helpers\PopulationAccess::canDelete($this);
+    }
+
 	public function getName() : ?string
 	{
 		return $this->getFormrow()?->getName() ?? '-';
@@ -70,6 +86,8 @@ class Dossierrow extends BaseFileCabinetModel implements FormfieldModelCompatibi
 
 	public function getAjaxDeleteInstanceUrl() : string
 	{
+        if (! \IlBronza\FileCabinet\Helpers\HierarchyAccess::allows($this, 'delete'))
+            return '';
 		return $this->getKeyedRoute('destroy');
 	}
 

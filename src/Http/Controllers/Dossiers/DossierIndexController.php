@@ -40,7 +40,7 @@ class DossierIndexController extends DossierCRUD
 			'dossierrows.formrow',
 			'dossierrows.schedules',
 			'schedules.type'
-		)->get();
+		)->get()->filter(fn ($model) => \IlBronza\FileCabinet\Helpers\HierarchyAccess::allows($model, 'read'));
 	}
 
 }

@@ -17,7 +17,8 @@ class FilecabinetPdfTreeHelper
         }
 
         // The menu traverses recursiveChildren, while the PDF body traverses children.
-        $children = $filecabinet->getRecursiveChildren();
+        $children = HierarchyAccess::visible($filecabinet->getRecursiveChildren());
+        $filecabinet->setRelation('recursiveChildren', $children);
         $filecabinet->setRelation('children', $children);
 
         foreach ($children as $child) {

@@ -21,6 +21,11 @@ class FormAttachByCategory extends Controller
 	{
 		$model = $class::findOrFail($key);
 		$category = Category::getProjectClassName()::findOrFail($category);
+        abort_if(method_exists($model, 'userCanSee') && ! $model->userCanSee(), 403);
+        abort_if(method_exists($model, 'userCanUpdate') && ! $model->userCanUpdate(), 403);
+        if (\Illuminate\Support\Facades\Gate::getPolicyFor($model))
+            \Illuminate\Support\Facades\Gate::authorize('update', $model);
+        \IlBronza\FileCabinet\Helpers\HierarchyAccess::authorize($category, 'write');
 
 		if (($model->hasRootsFilecabinetByMainCategory($category)) && (! $request->input('force', false)))
 			return $this->attachingDisambiguator($model, $category);

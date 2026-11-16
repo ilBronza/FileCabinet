@@ -27,7 +27,7 @@
             @endif
         </div>
 
-        @php($dossiers = $filecabinet->getDossiers())
+        @php($dossiers = \IlBronza\FileCabinet\Helpers\HierarchyAccess::visible($filecabinet->getDossiers()))
         <div class="{{ $categoryPanel->getCollapseTargetHtmlClassesString() }}">
             @if(count($dossiers) > 1)
             @include('filecabinet::dossiers.menu')
@@ -44,7 +44,7 @@
     @if($filecabinet->mustShowChildrenContent())
     <div class="uk-card-footer {{ $categoryPanel->getCollapseTargetHtmlClassesString() }}">
         <ul>
-            @foreach($filecabinet->getChildren()->sortBy('sorting_index') as $child)
+            @foreach(\IlBronza\FileCabinet\Helpers\HierarchyAccess::visible($filecabinet->getChildren())->sortBy('sorting_index') as $child)
             <li>
                 @include('filecabinet::filecabinet._populate', [
                     'filecabinet' => $child,

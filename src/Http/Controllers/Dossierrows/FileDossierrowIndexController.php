@@ -30,7 +30,7 @@ class FileDossierrowIndexController extends DossierrowCRUD
         )->whereHas('formrow', function($query)
         {
             $query->whereIn('type', ['file', 'contract-file']);
-        })->where('compiled', 0)->whereNotNull('file')->get();
+        })->where('compiled', 0)->whereNotNull('file')->get()->filter(fn ($model) => \IlBronza\FileCabinet\Helpers\HierarchyAccess::allows($model, 'read'));
     }
 
 }

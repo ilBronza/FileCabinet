@@ -157,11 +157,17 @@ trait DossierGettersSettersTrait
 
 	public function getValueByFormrow(Formrow $formrow)
 	{
+        if (! \IlBronza\FileCabinet\Helpers\HierarchyAccess::allows($this, 'read')
+            || ! \IlBronza\FileCabinet\Helpers\HierarchyAccess::allows($formrow, 'read'))
+            return null;
 		return $this->getDossierrowByFormrow($formrow)?->getValue();
 	}
 
 	public function renderValueByFormrow(Formrow $formrow) : ?string
 	{
+        if (! \IlBronza\FileCabinet\Helpers\HierarchyAccess::allows($this, 'read')
+            || ! \IlBronza\FileCabinet\Helpers\HierarchyAccess::allows($formrow, 'read'))
+            return null;
 		return $this->getDossierrowByFormrow($formrow)?->renderFormfieldValue();
 	}
 
@@ -177,7 +183,7 @@ trait DossierGettersSettersTrait
 
 	public function hasFiles() : Bool
 	{
-		foreach($this->getDossierrows() as $dossierrow)
+		foreach(\IlBronza\FileCabinet\Helpers\HierarchyAccess::visible($this->getDossierrows()) as $dossierrow)
 			if($dossierrow->isFileType())
 				if($dossierrow->getFilePath())
 					return true;
@@ -189,7 +195,7 @@ trait DossierGettersSettersTrait
 	{
 		$result = collect();
 
-		foreach($this->getDossierrows() as $dossierrow)
+		foreach(\IlBronza\FileCabinet\Helpers\HierarchyAccess::visible($this->getDossierrows()) as $dossierrow)
 			if($dossierrow->isFileType())
 				if($dossierrow->getFilePath())
 					$result->push($dossierrow);

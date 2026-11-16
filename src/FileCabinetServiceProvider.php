@@ -34,6 +34,9 @@ class FileCabinetServiceProvider extends ServiceProvider
 			'Formrow' => Formrow::gpc(),
 		]);
 
+        $categoryClass = config('category.models.category.class', \IlBronza\Category\Models\Category::class);
+        $categoryClass::resolveRelationUsing('modelRoleActions', fn ($category) => $category->morphMany(\IlBronza\AccountManager\Models\ModelRoleAction::class, 'model'));
+
 		$this->loadTranslationsFrom(__DIR__ . '/../resources/lang', 'filecabinet');
 		$this->loadMigrationsFrom(__DIR__ . '/../database/migrations');
 		$this->loadViewsFrom(__DIR__ . '/../resources/views', 'filecabinet');

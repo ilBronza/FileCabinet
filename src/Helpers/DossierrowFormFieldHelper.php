@@ -43,6 +43,13 @@ class DossierrowFormFieldHelper
         if (method_exists($dossierrow, 'getFormfieldPossibleValuesArray'))
             $parameters['possibleValuesArray'] = $dossierrow->getFormfieldPossibleValuesArray();
 
+        if (! HierarchyAccess::allows($dossierrow, 'write')) {
+            $parameters['readOnly'] = true;
+            $parameters['disabled'] = true;
+            $parameters['required'] = false;
+            $parameters['repeatable'] = false;
+            $parameters['updateEditor'] = false;
+        }
         $parameters['model'] = $dossierrow;
         if (method_exists($dossierrow, 'getFormfieldExtraParameters'))
             $parameters = array_replace($parameters, $dossierrow->getFormfieldExtraParameters());

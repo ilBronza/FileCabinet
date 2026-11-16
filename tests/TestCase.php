@@ -61,6 +61,7 @@ abstract class TestCase extends OrchestraTestCase
 			$this->app->make(RecalculateSchedulesCommand::class)
 		);
 		$this->createDatabaseSchema();
+		(require __DIR__ . '/../../AccountManager/database/migrations/2026_11_16_000001_create_accountmanager_model_role_actions_table.php')->up();
 	}
 
 	protected function createDatabaseSchema() : void

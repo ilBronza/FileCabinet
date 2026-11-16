@@ -29,7 +29,7 @@ class FormrowIndexController extends FormrowCRUD
 
     public function getIndexElements()
     {
-        return $this->getModelClass()::with('form')->get();
+        return $this->getModelClass()::with('form')->get()->filter(fn ($model) => \IlBronza\FileCabinet\Helpers\HierarchyAccess::allows($model, 'read'));
     }
 
 }

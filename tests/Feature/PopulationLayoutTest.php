@@ -217,7 +217,9 @@ class PopulationLayoutTest extends TestCase
         $this->assertStringContainsString('No', $html);
         $this->assertStringContainsString('Label hidden', $html);
         $this->assertCount(3, PopulationRenderer::columns(collect([$dossier])));
-        $this->assertSame([], DB::getQueryLog());
+        // Authorization may read its pivot, but rendering must not create/read missing answers.
+        $this->assertSame([], array_values(array_filter(DB::getQueryLog(),
+            fn ($query) => ! str_starts_with($query['query'], 'select exists(select * from "accountmanager_model_role_actions")'))));
         $this->assertStringNotContainsString('wannabedatatable', $html);
         $this->assertStringNotContainsString('dataset =', $html);
         $this->assertStringNotContainsString('<input', $html);
