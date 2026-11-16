@@ -73,6 +73,8 @@ class HierarchyAccessTest extends TestCase
     protected function defineRoutes($router): void
     {
         $router->put('/form-update/{form}', fn () => abort(400))->name('ibFilecabinetforms.update');
+        $router->get('/access-test/{type}/{key}', [\IlBronza\FileCabinet\Http\Controllers\Access\ModelAccessController::class, 'edit'])->name('ibFilecabinetaccess.edit');
+        $router->put('/access-test/{type}/{key}', [\IlBronza\FileCabinet\Http\Controllers\Access\ModelAccessController::class, 'update'])->name('ibFilecabinetaccess.update');
     }
 
     protected function setUp(): void
@@ -259,6 +261,69 @@ class HierarchyAccessTest extends TestCase
         PopulationAccess::authorize($this->dossier, 'delete');
     }
 
+    private function settingsPayload(): array
+    {
+        return [
+            'access_read_mode' => 'roles',
+            'access_read_roles' => [$this->readerRole->id],
+            'access_write_mode' => 'deny',
+            'access_delete_mode' => 'inherit',
+        ];
+    }
+
+    public function test_http_editor_denies_non_managers_and_unknown_types(): void
+    {
+        $this->put('/access-test/form/form', $this->settingsPayload())->assertForbidden();
+        $this->put('/access-test/user/1', $this->settingsPayload())->assertNotFound();
+        $this->assertDatabaseCount('accountmanager_model_role_actions', 0);
+    }
+
+    public function test_http_editor_renders_the_saved_modes_and_role_selection_with_crud(): void
+    {
+        config(['filecabinet.roles.manager' => ['reader']]);
+        $this->app->instance('uikittemplate', new \IlBronza\UikitTemplate\UikitTemplate);
+        $this->app->register(\IlBronza\Buttons\ButtonsServiceProvider::class);
+        $this->app->register(\IlBronza\Menu\MenuServiceProvider::class);
+        config(['app.template' => \IlBronza\UikitTemplate\UikitTemplate::class]);
+        $views = sys_get_temp_dir() . '/access-editor-views';
+        if (! is_dir($views)) mkdir($views, 0777, true);
+        file_put_contents($views . '/app.blade.php', '<html><body>@yield("content")</body></html>');
+        foreach (['uikittemplate' => \IlBronza\UikitTemplate\UikitTemplate::class, 'form' => \IlBronza\Form\Form::class, 'formfield' => \IlBronza\FormField\FormField::class] as $namespace => $class) {
+            $root = dirname((new \ReflectionClass($class))->getFileName(), 2);
+            $this->app['view']->addNamespace($namespace, $root . '/resources/views');
+            $this->app['translator']->addNamespace($namespace, $root . '/resources/lang');
+            if (is_file($root . '/config/' . $namespace . '.php'))
+                config([$namespace => require $root . '/config/' . $namespace . '.php']);
+        }
+        $this->app['view']->prependNamespace('uikittemplate', $views);
+        $this->app['translator']->addNamespace('filecabinet', __DIR__ . '/../../resources/lang');
+        $this->app['session']->regenerateToken();
+        $this->form->setActionRoles('write', []);
+        $this->get('/access-test/form/form')->assertOk()
+            ->assertSee('access_read_mode')->assertSee('access_write_roles')
+            ->assertSee(__('filecabinet::access.deny'))->assertSee('reader');
+    }
+
+    public function test_http_editor_saves_all_three_modes_and_can_repair_self_denial(): void
+    {
+        config(['filecabinet.roles.manager' => ['reader']]);
+        $this->form->setActionRoles('read', []);
+        $this->put('/access-test/form/form', $this->settingsPayload())->assertRedirect();
+        $access = new ModelAccess;
+        $this->assertSame([(string) $this->readerRole->id], $access->roles($this->form, 'read'));
+        $this->assertSame([], $access->roles($this->form, 'write'));
+        $this->assertNull($access->roles($this->form, 'delete'));
+    }
+
+    public function test_http_editor_rejects_invalid_roles_atomically(): void
+    {
+        config(['filecabinet.roles.manager' => ['reader']]);
+        $payload = $this->settingsPayload();
+        $payload['access_read_roles'] = [999999];
+        $this->putJson('/access-test/form/form', $payload)->assertUnprocessable();
+        $this->assertDatabaseCount('accountmanager_model_role_actions', 0);
+    }
+
     public function test_forged_editor_and_full_form_inputs_are_rejected_before_persistence(): void
     {
         $this->field->setActionRoles('write', []);
@@ -271,5 +336,11 @@ class HierarchyAccessTest extends TestCase
                 $this->assertSame('secret', $this->row->string);
             }
         }
+    }
+
+    public function test_permission_editor_requires_manager_and_rejects_arbitrary_model_types(): void
+    {
+        $this->assertFalse(\IlBronza\FileCabinet\Helpers\AccessSettings::canManage($this->form));
+        $this->assertSame(['filecabinet', 'category', 'form', 'formrow'], array_keys(\IlBronza\FileCabinet\Helpers\AccessSettings::models()));
     }
 }

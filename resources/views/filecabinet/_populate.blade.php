@@ -22,6 +22,10 @@
             </span>
             
             {!! $filecabinet->getPopulationNavbar()->render() !!}
+            @if($accessUrl = \IlBronza\FileCabinet\Helpers\AccessSettings::url($filecabinet))
+                <a class="uk-button uk-button-default uk-button-small" href="{{ $accessUrl }}">{{ __('filecabinet::access.title') }}</a>
+                <a class="uk-button uk-button-default uk-button-small" href="{{ \IlBronza\FileCabinet\Helpers\AccessSettings::url($filecabinet->getCategory()) }}">{{ __('filecabinet::access.category') }}</a>
+            @endif
             @if(auth()->user()?->hasAnyRole(config('filecabinet.roles.manager', [])) && \IlBronza\FileCabinet\Helpers\PopulationAccess::canUpdate($filecabinet))
                 <a class="uk-button uk-button-default uk-button-small" href="{{ $filecabinet->getEditUrl() }}">{{ __('filecabinet::population.settings') }}</a>
             @endif

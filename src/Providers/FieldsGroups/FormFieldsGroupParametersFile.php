@@ -16,6 +16,11 @@ class FormFieldsGroupParametersFile extends FieldsGroupParametersFile
                 'mySelfPrimary' => 'primary',
                 'mySelfEdit' => 'links.edit',
                 'mySelfSee' => 'links.see',
+                'mySelfAccess' => [
+                    'type' => 'links.link',
+                    'faIcon' => 'user-lock',
+                    'function' => 'getAccessEditUrl',
+                ],
                 // 'mySelfClone' => 'links.clone',
                 // 'mySelfMerge' => 'links.merge',
 

@@ -14,6 +14,11 @@ class FormrowFieldsGroupParametersFile extends FieldsGroupParametersFile
 				'mySelfPrimary' => 'primary',
 				'mySelfEdit' => 'links.edit',
 				'mySelfSee' => 'links.see',
+                'mySelfAccess' => [
+                    'type' => 'links.link',
+                    'faIcon' => 'user-lock',
+                    'function' => 'getAccessEditUrl',
+                ],
 				'mySelfCondense' => [
 					'type' => 'links.link',
 					'faIcon' => 'arrows-to-dot',

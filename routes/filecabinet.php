@@ -20,6 +20,11 @@ Route::group([
 	{
 		$managerRoleMiddleware = 'role:' . implode('|', config('filecabinet.roles.manager'));
 
+        Route::get('access/{type}/{key}/edit', [\IlBronza\FileCabinet\Http\Controllers\Access\ModelAccessController::class, 'edit'])
+            ->middleware($managerRoleMiddleware)->name('access.edit');
+        Route::put('access/{type}/{key}', [\IlBronza\FileCabinet\Http\Controllers\Access\ModelAccessController::class, 'update'])
+            ->middleware($managerRoleMiddleware)->name('access.update');
+
 		Route::group([
 			'prefix' => 'filecabinet-templates',
 			'middleware' => [$managerRoleMiddleware],

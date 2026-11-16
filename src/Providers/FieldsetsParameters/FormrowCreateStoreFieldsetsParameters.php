@@ -2,8 +2,6 @@
 
 namespace IlBronza\FileCabinet\Providers\FieldsetsParameters;
 
-use IlBronza\AccountManager\Models\Permission;
-use IlBronza\AccountManager\Models\Role;
 use IlBronza\FileCabinet\Providers\RowTypes\FormrowNamesTypeHelper;
 use IlBronza\Form\Helpers\FieldsetsProvider\FieldsetParametersFile;
 
@@ -92,84 +90,8 @@ class FormrowCreateStoreFieldsetsParameters extends FieldsetParametersFile
 				],
 				'width' => ['large@l']
 			],
-			'rolesAndPermissions' => [
-				'translationPrefix' => 'filecabinet::fields',
-				'fields' => [
-					'roles' => [
-						'type' => 'json',
-						'value' => $this->getRolesValue(),
-						'fields' => [
-							'action' => [
-								'type' => 'select',
-								'multiple' => false,
-								'select2' => false,
-								'list' => $this->getPossibleActions(),
-								'rules' => 'string|nullable|in:' . implode(',', array_keys($this->getPossibleActions()))
-							],
-							'roles' => [
-								'type' => 'select',
-								'multiple' => true,
-								'select2' => false,
-								'list' => $this->getPossibleRoles(),
-								'rules' => 'array|nullable|in:' . implode(',', array_keys($this->getPossibleRoles()))
-							],
-						],
-						'rules' => 'array|nullable',
-					],
 
-					'permissions' => [
-						'type' => 'json',
-						'value' => $this->getPermissionsValue(),
-						'fields' => [
-							'action' => [
-								'type' => 'select',
-								'multiple' => false,
-								'select2' => false,
-								'list' => $this->getPossibleActions(),
-								'rules' => 'string|nullable|in:' . implode(',', array_keys($this->getPossibleActions()))
-							],
-							'permissions' => [
-								'type' => 'select',
-								'multiple' => true,
-								'select2' => false,
-								'list' => $this->getPossiblePermissions(),
-								'rules' => 'array|nullable|in:' . implode(',', array_keys($this->getPossiblePermissions()))
-							],
-						],
-						'rules' => 'array|nullable',
-					],
-				],
-				'width' => ['large@l']
-			]
 		];
 	}
 
-	public function getRolesValue()
-	{
-		return $this->getModel()->getRolesParameters();
-	}
-
-	protected function getPossibleActions()
-	{
-		return [
-			'edit' => trans('filecabinet::actions.edit'),
-			'create' => trans('filecabinet::actions.create'),
-			'delete' => trans('filecabinet::actions.delete'),
-		];
-	}
-
-	protected function getPossibleRoles() : array
-	{
-		return Role::getProjectClassName()::all()->pluck('name', 'id')->toArray();
-	}
-
-	public function getPermissionsValue()
-	{
-		return $this->getModel()->getPermissionsParameters();
-	}
-
-	protected function getPossiblePermissions() : array
-	{
-		return Permission::getProjectClassName()::all()->pluck('name', 'id')->toArray();
-	}
 }
