@@ -18,7 +18,8 @@ class FormrowOperatorSelect extends BaseModelRelationRow
 
 	public function getShowValue(mixed $databaseValue) : mixed
 	{
-		return User::getProjectClassName()::findCached($databaseValue)?->getFullName();
+		// Il valore salvato e la chiave dell'operatore (vedi getPossibleValuesArray), non dell'utente
+		return Operator::gpc()::find($databaseValue)?->getName();
 	}
 
 		public function transformValue(mixed $databaseValue) : mixed
