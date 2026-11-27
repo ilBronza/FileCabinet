@@ -53,4 +53,17 @@ class FilecabinetTemplate extends BaseFileCabinetModel implements HasMedia
 	{
 		return $this->getMedia('pdf_image')->first();
 	}
+
+	const PDF_REQUIRED_FIELDS_MISSING_MODES = ['none', 'warning', 'error'];
+
+	/**
+	 * Cosa fare nel PDF se mancano campi obbligatori: 'warning' (banner), 'error' (PDF bloccato) o null.
+	 * Se il template non lo imposta vale filecabinet.pdf.required_fields_missing.
+	 */
+	public function getPdfRequiredFieldsMissingMode() : ? string
+	{
+		$mode = $this->pdf_required_fields_missing ?: config('filecabinet.pdf.required_fields_missing');
+
+		return in_array($mode, ['warning', 'error'], true) ? $mode : null;
+	}
 }

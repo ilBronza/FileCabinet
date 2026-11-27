@@ -117,4 +117,11 @@ return [
 
 	// FormrowUserSelect
 	'user_roles' => 'User roles',
+	'pdf_required_fields_missing' => 'Required fields missing in the PDF',
+	'pdfRequiredFieldsMissingModes' => [
+		'none' => 'No check',
+		'warning' => 'Print with an "incomplete" banner',
+		'error' => 'Block printing',
+	],
+	'pdfRequiredFieldsMissingHelp' => 'If empty, the general application setting applies.',
 ];

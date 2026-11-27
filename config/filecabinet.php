@@ -142,6 +142,11 @@ return [
         // Maximum logo dimensions in pixels; null leaves that dimension unrestricted.
         'logo_max_width' => 200,
         'logo_max_height' => null,
+        // Default for templates without pdf_required_fields_missing: null = no check,
+        // 'warning' = print with an "incomplete" banner, 'error' = refuse to generate the PDF.
+        'required_fields_missing' => null,
+        // Transparent PNG drawn over every page in 'warning' mode; null uses the package image.
+        'incomplete_banner_image' => null,
     ],
 
     'offline' => [

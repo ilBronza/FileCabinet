@@ -89,6 +89,16 @@ class FilecabinetTemplateCreateStoreFieldsetsParameters extends FieldsetParamete
 					],
 					'pdf_show_menu' => ['boolean' => 'bool|nullable'],
 					'pdf_print_fields_when_empty' => ['boolean' => 'bool|nullable'],
+					'pdf_required_fields_missing' => [
+						'type' => 'select',
+						'multiple' => false,
+						'select2' => false,
+						'rules' => 'string|nullable|in:' . implode(',', \IlBronza\FileCabinet\Models\FilecabinetTemplate::PDF_REQUIRED_FIELDS_MISSING_MODES),
+						'possibleValuesArray' => collect(\IlBronza\FileCabinet\Models\FilecabinetTemplate::PDF_REQUIRED_FIELDS_MISSING_MODES)
+							->mapWithKeys(fn ($mode) => [$mode => __('filecabinet::fields.pdfRequiredFieldsMissingModes.' . $mode)])
+							->all(),
+						'tooltip' => 'filecabinet::fields.pdfRequiredFieldsMissingHelp',
+					],
 				],
 				'width' => ['large@m']
 			]

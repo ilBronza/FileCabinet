@@ -16,4 +16,6 @@ return [
 	'youMustCompletePreviousFilecabinetsBefore' => 'Devi prima compilare la sezione :name',
 	'fieldUpdatedSuccessfully' => 'Field ":field" updated successfully',
 	'pleasePopulateThisElement' => 'Please populate the :element section first',
+	'pdfRequiredFieldsMissing' => 'Some required fields are missing: :fields',
+	'pdfCannotBeCreated' => 'The PDF cannot be created.',
 ];

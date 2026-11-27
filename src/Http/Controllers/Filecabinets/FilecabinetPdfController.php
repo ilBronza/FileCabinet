@@ -4,8 +4,11 @@ namespace IlBronza\FileCabinet\Http\Controllers\Filecabinets;
 
 use Barryvdh\DomPDF\Facade\Pdf;
 use Dompdf\Dompdf;
+use IlBronza\FileCabinet\Helpers\FilecabinetPdfCompletionHelper;
 use IlBronza\FileCabinet\Helpers\FilecabinetPdfTreeHelper;
+use IlBronza\Ukn\Ukn;
 use IlBronza\FileCabinet\Models\Filecabinet;
+use IlBronza\FileCabinet\Models\FilecabinetTemplate;
 use Illuminate\Support\Str;
 
 class FilecabinetPdfController extends FilecabinetDisplayController
@@ -147,6 +150,9 @@ class FilecabinetPdfController extends FilecabinetDisplayController
 
         $this->assignPdfModel();
 
+        if ($response = $this->blockIfRequiredFieldsMissing())
+            return $response;
+
         return $this->renderPdf($this->getPdfFilename($filecabinet));
     }
 
@@ -158,13 +164,68 @@ class FilecabinetPdfController extends FilecabinetDisplayController
         $this->setModel($this->getRootFilecabinet());
         FilecabinetPdfTreeHelper::prepare($this->getModel());
 
+        if ($response = $this->blockIfRequiredFieldsMissing())
+            return $response;
+
         return $this->renderPdf($this->getPartialPdfFilename($filecabinet));
+    }
+
+    /** Campi obbligatori mancanti da segnalare col banner nel PDF (modalita 'warning'). */
+    protected ?string $missingRequiredFieldsWarning = null;
+
+    public function getPdfTemplate() : ?FilecabinetTemplate
+    {
+        $filecabinet = $this->getModel();
+
+        return $filecabinet->getFilecabinetTemplate() ?? $filecabinet->getRoot()?->getFilecabinetTemplate();
+    }
+
+    public function getPdfRequiredFieldsMissingMode() : ?string
+    {
+        if ($template = $this->getPdfTemplate())
+            return $template->getPdfRequiredFieldsMissingMode();
+
+        $mode = config('filecabinet.pdf.required_fields_missing');
+
+        return in_array($mode, ['warning', 'error'], true) ? $mode : null;
+    }
+
+    /**
+     * Campi obbligatori vuoti nei moduli stampati (impostazione del template, poi config):
+     *  - null:      nessun controllo
+     *  - 'warning': il PDF esce uguale, con sopra un banner "incompleto"
+     *  - 'error':   il PDF non si genera, si torna indietro con l'elenco dei campi
+     */
+    protected function blockIfRequiredFieldsMissing()
+    {
+        if (! $mode = $this->getPdfRequiredFieldsMissingMode())
+            return null;
+
+        $missing = FilecabinetPdfCompletionHelper::missingRequiredRows($this->getModel());
+
+        if ($missing->isEmpty())
+            return null;
+
+        $fields = FilecabinetPdfCompletionHelper::describe($missing);
+
+        if ($mode === 'warning')
+        {
+            $this->missingRequiredFieldsWarning = $fields;
+
+            return null;
+        }
+
+        // le notifiche UIkit interpretano l'HTML: i nomi dei campi vanno escapati
+        Ukn::e(e(__('filecabinet::messages.pdfCannotBeCreated') . ' ' . __('filecabinet::messages.pdfRequiredFieldsMissing', ['fields' => $fields])));
+
+        $previous = url()->previous();
+
+        return redirect()->to(($previous && $previous !== url()->current()) ? $previous : $this->getModel()->getPopulateUrl());
     }
 
     protected function renderPdf(string $filename)
     {
-        $filecabinet = $this->getModel();
-        $template = $filecabinet->getFilecabinetTemplate() ?? $filecabinet->getRoot()?->getFilecabinetTemplate();
+        $template = $this->getPdfTemplate();
 
         if ($template?->mustPrintMenu())
             $navbar = $this->buildNavbar()->setViewFolder('pdf');
@@ -177,6 +238,38 @@ class FilecabinetPdfController extends FilecabinetDisplayController
 
         $pdf->setPaper('a4', 'portrait');
 
+        if ($this->missingRequiredFieldsWarning)
+            $this->addIncompleteBanner($pdf);
+
         return $pdf->stream($filename);
+    }
+
+    /** PNG trasparente del banner "incompleto"; filecabinet.pdf.incomplete_banner_image la sostituisce. */
+    public function getIncompleteBannerImage() : string
+    {
+        return config('filecabinet.pdf.incomplete_banner_image')
+            ?? realpath(__DIR__ . '/../../../../resources/assets/images/pdf-incomplete-banner.png');
+    }
+
+    /**
+     * Banner "incompleto" (immagine) disegnato sul canvas dopo il rendering: sta sopra al
+     * contenuto di ogni pagina e non tocca il layout (il PDF resta identico, solo con il banner).
+     */
+    protected function addIncompleteBanner($pdf) : void
+    {
+        $image = $this->getIncompleteBannerImage();
+
+        if (! is_file($image) || ! ($size = getimagesize($image)))
+            return;
+
+        $pdf->render();
+
+        $pdf->getDomPDF()->getCanvas()->page_script(function ($pageNumber, $pageCount, $canvas) use ($image, $size) {
+            // centrata, larga l'85% della pagina, proporzioni dell'immagine
+            $width = $canvas->get_width() * 0.85;
+            $height = $width * $size[1] / $size[0];
+
+            $canvas->image($image, ($canvas->get_width() - $width) / 2, ($canvas->get_height() - $height) / 2, $width, $height);
+        });
     }
 }

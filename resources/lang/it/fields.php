@@ -122,4 +122,11 @@ return [
     'formrow.form.name' => 'Modulo',
     'dossier.client.name' => 'Cliente del fascicolo',
     'all_schedules' => 'Tutte le scadenze',
+    'pdf_required_fields_missing' => 'Campi obbligatori mancanti nel PDF',
+    'pdfRequiredFieldsMissingModes' => [
+        'none' => 'Nessun controllo',
+        'warning' => 'Stampa con banner "incompleto"',
+        'error' => 'Blocca la stampa',
+    ],
+    'pdfRequiredFieldsMissingHelp' => 'Se vuoto vale l\'impostazione generale del gestionale.',
 ];
