@@ -30,16 +30,34 @@ class FormrowBoolean extends BaseRow implements FormrowWithSpecialParametersInte
 		return $databaseValue;
 	}
 
+	/**
+	 * Testi di default per vero, falso e non definito (null).
+	 * null per render_null lascia vuoto il valore non definito.
+	 */
+	static array $defaultRenderTexts = [
+		'render_true' => 'Sì',
+		'render_false' => 'No',
+		'render_null' => null,
+	];
+
 	public function renderValueForView($value) : ?string
 	{
 		if ($value === null)
-			return null;
-
-		$parameterName = $value ? 'render_true' : 'render_false';
+			$parameterName = 'render_null';
+		else
+			$parameterName = $value ? 'render_true' : 'render_false';
 
 		return $this->getModel()->getSpecialParameter(
 			$parameterName,
-			config('filecabinet.formrows.boolean.' . $parameterName, $value ? 'Sì' : 'No')
+			$this->getConfigRenderText($parameterName)
+		);
+	}
+
+	private function getConfigRenderText(string $parameterName) : ?string
+	{
+		return config(
+			'filecabinet.formrows.boolean.' . $parameterName,
+			static::$defaultRenderTexts[$parameterName]
 		);
 	}
 
@@ -50,25 +68,22 @@ class FormrowBoolean extends BaseRow implements FormrowWithSpecialParametersInte
 
 	public function getSpecialParametersFieldsetParameters() : array
 	{
+		$fields = [];
+
+		foreach (array_keys(static::$defaultRenderTexts) as $parameterName)
+			$fields[$parameterName] = [
+				'type' => 'text',
+				'rules' => 'string|nullable|max:255',
+				'value' => $this->getModel()->getSpecialParameter($parameterName),
+				// '' e non null: con null FormField mostrerebbe la chiave di traduzione come placeholder
+				'placeholder' => $this->getConfigRenderText($parameterName) ?? '',
+				'tooltip' => 'filecabinet::fields.boolean_render_override_help',
+			];
+
 		return [
 			'parameters' => [
 				'translationPrefix' => 'filecabinet::fields',
-				'fields' => [
-					'render_true' => [
-						'type' => 'text',
-						'rules' => 'string|nullable|max:255',
-						'value' => $this->getModel()->getSpecialParameter('render_true'),
-						'placeholder' => config('filecabinet.formrows.boolean.render_true', 'Sì'),
-						'tooltip' => 'filecabinet::fields.boolean_render_override_help',
-					],
-					'render_false' => [
-						'type' => 'text',
-						'rules' => 'string|nullable|max:255',
-						'value' => $this->getModel()->getSpecialParameter('render_false'),
-						'placeholder' => config('filecabinet.formrows.boolean.render_false', 'No'),
-						'tooltip' => 'filecabinet::fields.boolean_render_override_help',
-					],
-				],
+				'fields' => $fields,
 			],
 		];
 	}

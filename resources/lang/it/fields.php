@@ -25,6 +25,7 @@ return [
 	'attribute_name' => 'Nome attributo',
 	'render_true' => 'Testo per il valore vero',
 	'render_false' => 'Testo per il valore falso',
+	'render_null' => 'Testo per il valore n.d.',
 	'boolean_render_override_help' => 'Lascia vuoto per usare il testo definito nella configurazione del package.',
 	'action' => 'Azione',
 	'baseData' => 'Dati base',

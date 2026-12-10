@@ -133,6 +133,8 @@ return [
         'boolean' => [
             'render_true' => 'Sì',
             'render_false' => 'No',
+            // Testo per il valore n.d. (null); null lascia il campo vuoto
+            'render_null' => null,
         ],
     ],
 

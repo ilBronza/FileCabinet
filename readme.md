@@ -59,11 +59,13 @@ $filecabinet->save();
 
 `FormrowBoolean::renderValueForView()` uses `filecabinet.formrows.boolean.render_true`
 and `filecabinet.formrows.boolean.render_false`, which default to `Sì` and `No`.
-Null values remain empty. This applies wherever FileCabinet renders a boolean row
-through this method, including PDFs.
+Null values (the n.d. choice) use `filecabinet.formrows.boolean.render_null`, which
+defaults to `null` and leaves them empty; set it, for example to `NA`, to print a text
+instead. This applies wherever FileCabinet renders a boolean row through this method,
+including PDFs and the read-only population view.
 
-To customize a single formrow, fill in `render_true` and/or `render_false` in its
-EXTRA parameters. These optional text fields are saved in the formrow's
+To customize a single formrow, fill in `render_true`, `render_false` and/or
+`render_null` in its EXTRA parameters. These optional text fields are saved in the formrow's
 `parameters` JSON and override the corresponding config value independently.
 Missing or null overrides use the package config; clearing a field in the editor
 restores that default. The config value is shown as a placeholder, so saving a

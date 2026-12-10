@@ -91,6 +91,49 @@ class FormrowBooleanTest extends TestCase
 		$this->assertSame('No', $this->render($this->formrow(), false));
 	}
 
+	public function test_render_null_config_prints_a_text_for_null_values_only() : void
+	{
+		config(['filecabinet.formrows.boolean.render_null' => 'NA']);
+		$formrow = $this->formrow();
+
+		$this->assertSame('NA', $this->render($formrow, null));
+		$this->assertSame('Sì', $this->render($formrow, true));
+		$this->assertSame('No', $this->render($formrow, false));
+		$this->assertSame('No', $this->render($formrow, 0));
+		$this->assertSame('No', $this->render($formrow, '0'));
+	}
+
+	public function test_render_null_formrow_override_wins_over_config_and_can_be_cleared() : void
+	{
+		config(['filecabinet.formrows.boolean.render_null' => 'NA']);
+
+		$this->assertSame('Non applicabile', $this->render($this->formrow(['render_null' => 'Non applicabile']), null));
+		$this->assertSame('NA', $this->render($this->formrow(['render_null' => null]), null));
+
+		$formrow = $this->storedFormrow();
+		$formrow->forceFill(['render_null' => 'N/A']);
+		$formrow->save();
+		$this->assertSame('N/A', $this->render($formrow->fresh(), null));
+		$this->assertArrayNotHasKey('render_null', $formrow->fresh()->getAttributes());
+
+		$formrow = $formrow->fresh();
+		$formrow->render_null = null;
+		$formrow->save();
+		$this->assertSame('NA', $this->render($formrow->fresh(), null));
+	}
+
+	public function test_render_null_extra_field_uses_config_as_placeholder_or_empty_string() : void
+	{
+		$fields = $this->formrow()->getRowType()->getSpecialParametersFields();
+		$this->assertNull($fields['render_null']['value']);
+		$this->assertSame('', $fields['render_null']['placeholder']);
+
+		config(['filecabinet.formrows.boolean.render_null' => 'NA']);
+		$fields = $this->formrow(['render_null' => 'N/A'])->getRowType()->getSpecialParametersFields();
+		$this->assertSame('N/A', $fields['render_null']['value']);
+		$this->assertSame('NA', $fields['render_null']['placeholder']);
+	}
+
 	public function test_extra_fields_show_overrides_and_config_placeholders_without_changing_boolean_rules() : void
 	{
 		$formrow = $this->formrow(['render_true' => 'Conforme']);

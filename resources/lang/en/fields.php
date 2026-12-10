@@ -24,6 +24,7 @@ return [
 	'attribute_name' => 'Nome attributo',
 	'render_true' => 'Text for the true value',
 	'render_false' => 'Text for the false value',
+	'render_null' => 'Text for the n.d. value',
 	'boolean_render_override_help' => 'Leave empty to use the text defined in the package configuration.',
 	'action' => 'Azione',
 	'baseData' => 'Dati base',
